@@ -5,7 +5,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -38,6 +40,7 @@ public class MainActivity extends AppCompatActivity {
     private CardView moduleStatusCard;
     private TextView appVersionChip;
     private String currentVersion;
+    private ProgressBar statusProgress;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,6 +59,7 @@ public class MainActivity extends AppCompatActivity {
         moduleStatusText = findViewById(R.id.statusText);
         moduleStatusCard = findViewById(R.id.statusCard);
         statusDot = findViewById(R.id.statusDot);
+        statusProgress = findViewById(R.id.statusProgress);
 
         loadTranslationStats();
         setupClickListeners();
@@ -83,6 +87,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void checkModuleStatus() {
+        // 状态读取是本地 prefs（毫秒级），转圈主要给一个"刷新中"的视觉反馈，
+        // 与检查更新/词库加载的进度条风格保持一致。
+        if (statusProgress != null) {
+            statusProgress.setVisibility(View.VISIBLE);
+            statusProgress.postDelayed(
+                    () -> statusProgress.setVisibility(View.GONE), 600);
+        }
         boolean active = isModuleActive();
         if (statusDot != null) {
             int dotColor = active ? getColor(R.color.status_active) : getColor(R.color.status_inactive);
@@ -149,6 +160,19 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 ((TextView) findViewById(R.id.statTotalValue)).setText(t);
                 ((TextView) findViewById(R.id.statExactValue)).setText(e);
+                ProgressBar bar = findViewById(R.id.statExactProgress);
+                TextView pct = findViewById(R.id.statExactPercent);
+                try {
+                    int totalCount = Integer.parseInt(t);
+                    int exactCount = Integer.parseInt(e);
+                    bar.setMax(Math.max(totalCount, 1));
+                    bar.setProgress(Math.min(exactCount, totalCount));
+                    int percent = totalCount > 0 ? Math.round(exactCount * 100f / totalCount) : 0;
+                    pct.setText(getString(R.string.stat_exact_percent, percent));
+                } catch (NumberFormatException ex) {
+                    bar.setVisibility(View.GONE);
+                    pct.setVisibility(View.GONE);
+                }
             });
         }).start();
     }
@@ -163,7 +187,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void checkForUpdates() {
         MaterialButton checkBtn = findViewById(R.id.btnCheckUpdate);
+        ProgressBar progress = findViewById(R.id.updateProgress);
         checkBtn.setEnabled(false);
+        progress.setVisibility(View.VISIBLE);
         updateStatus.setText(getString(R.string.update_checking));
         updateStatus.setOnClickListener(null);
         new Thread(() -> {
@@ -218,6 +244,7 @@ public class MainActivity extends AppCompatActivity {
                             updateStatus.setText(getString(R.string.update_open_failed, e.getClass().getSimpleName()));
                         }
                     });
+                    progress.setVisibility(View.GONE);
                     checkBtn.setEnabled(true);
                 });
             } catch (Exception e) {
@@ -229,6 +256,7 @@ public class MainActivity extends AppCompatActivity {
                     updateStatus.setText(message);
                     updateStatus.setOnClickListener(v -> startActivity(
                             new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_REPO + "/releases"))));
+                    progress.setVisibility(View.GONE);
                     checkBtn.setEnabled(true);
                 });
             } finally {
