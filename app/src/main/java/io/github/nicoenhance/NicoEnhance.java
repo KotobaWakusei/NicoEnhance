@@ -112,6 +112,7 @@ public class NicoEnhance extends XposedModule {
     private static volatile boolean adActivityBlockHookInstalled;
 
     private final AtomicBoolean sentinelWarnLogged = new AtomicBoolean();
+    private final AtomicBoolean markActiveReported = new AtomicBoolean();
 
     private TranslationRepository repo;
     private final ModuleConfig config = new ModuleConfig();
@@ -213,7 +214,6 @@ public class NicoEnhance extends XposedModule {
 
     private void installAppHooks(ClassLoader classLoader) {
         if (installedAppHooks.size() >= APP_HOOK_COUNT) {
-            reportTargetInjection();
             return;
         }
         try (ClassNameProvider provider = ClassNameProvider.open(classLoader)) {
@@ -232,28 +232,27 @@ public class NicoEnhance extends XposedModule {
             log(Log.WARN, TAG, "App hook groups installed: " + installedAppHooks.size()
                     + "/" + APP_HOOK_COUNT + " " + installedAppHooks);
         }
-        // This timestamp proves target-process injection, not that every optional feature hook
-        // matched this particular niconico version.
-        reportTargetInjection();
     }
 
     /**
-     * After the hooks are installed, tell the module UI that the target process injected.
-     * The target calls {@code ConfigProvider#call(..., "markActive", ...)}, which only accepts
-     * callers whose UID resolves to {@code jp.nicovideo.android}; the module UI's own process
-     * therefore cannot fake it. Best-effort: failures are swallowed so hooks stay unaffected.
+     * Tell the module UI that the target process injected, using a live target-process
+     * {@link Context}. {@code ActivityThread.currentApplication()} is null during
+     * {@code onPackageLoaded} (the Application is not attached yet), so this must be called
+     * from a later lifecycle point such as {@code Activity.onResume}, where an Activity
+     * (itself a Context) is available. The target calls {@code ConfigProvider#call(...,
+     * "markActive", ...)}, which only accepts callers whose UID resolves to
+     * {@code jp.nicovideo.android}; the module UI's own process cannot fake it.
+     * Idempotent: once the provider confirms the timestamp, later calls are skipped, while
+     * failures are retried on the next opportunity.
      */
-    private void reportTargetInjection() {
+    private void reportTargetInjection(Context ctx) {
+        if (markActiveReported.get()) return;
         try {
-            Class<?> activityThread = Class.forName("android.app.ActivityThread");
-            Method currentApplication = activityThread.getMethod("currentApplication");
-            Object app = currentApplication.invoke(null);
-            if (!(app instanceof Context)) return;
-            Context ctx = (Context) app;
             Bundle result = ctx.getContentResolver().call(
                     ModuleConstants.CONFIG_URI,
                     "markActive", null, null);
             if (result != null && result.getBoolean("ok", false)) {
+                markActiveReported.set(true);
                 log(Log.INFO, TAG, "Target-process injection timestamp recorded");
             } else {
                 log(Log.WARN, TAG, "ConfigProvider did not confirm target-process injection timestamp");
@@ -459,6 +458,7 @@ public class NicoEnhance extends XposedModule {
                 Activity a = (Activity) chain.getThisObject();
                 currentActivity = new WeakReference<>(a);
                 config.refresh(a);
+                reportTargetInjection(a);
                 android.view.Window w = a.getWindow();
                 if (w != null) translateViewTree(w.getDecorView());
                 return r;
