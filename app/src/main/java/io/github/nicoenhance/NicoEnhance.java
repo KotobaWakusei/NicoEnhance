@@ -114,6 +114,15 @@ public class NicoEnhance extends XposedModule {
     private final AtomicBoolean sentinelWarnLogged = new AtomicBoolean();
     private final AtomicBoolean markActiveReported = new AtomicBoolean();
 
+    /**
+     * One-shot retry guard for app hooks. {@code installAppHooks} only runs during
+     * {@code onPackageLoaded}, when the target's classpath may not yet be fully visible to
+     * {@code Class.forName}. The first {@code Activity.onResume} guarantees the process is
+     * fully started, so a single retry there recovers any stable-name hook that failed on
+     * timing — without re-running (and re-scanning via DexKit) on every resume.
+     */
+    private final AtomicBoolean appHooksRetried = new AtomicBoolean();
+
     private TranslationRepository repo;
     private final ModuleConfig config = new ModuleConfig();
     private final Set<String> installedResourceHooks = ConcurrentHashMap.newKeySet();
@@ -459,6 +468,9 @@ public class NicoEnhance extends XposedModule {
                 currentActivity = new WeakReference<>(a);
                 config.refresh(a);
                 reportTargetInjection(a);
+                if (installedAppHooks.size() < APP_HOOK_COUNT && appHooksRetried.compareAndSet(false, true)) {
+                    installAppHooks(a.getClassLoader());
+                }
                 android.view.Window w = a.getWindow();
                 if (w != null) translateViewTree(w.getDecorView());
                 return r;

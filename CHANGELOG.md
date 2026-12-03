@@ -57,6 +57,21 @@
 - 版本检查：支持无 `v` 前缀的 tag 与语义化比较（`1.10` > `1.9`）。
 - 缓存上限：`exactCache` 增加 2048 条上限，长会话不再无界增长。
 - 日志噪音：移除逐条 `MISS` WARN 日志；Settings 哨兵写入失败仅告警一次。
+- **应用 hook 重试缺口**：`installAppHooks` 只在 `onPackageLoaded` 跑一次，该类加载阶段目标 classpath
+  可能尚不可见，`Class.forName` 失败后虽有「retryable」标记却**没有任何后续重试**（日志里的
+  `onPackageReady` 重试其实并不存在）。现于首个 `Activity.onResume`（进程已完全启动）做一次
+  one-shot 重试，稳定类名 hook 若因时序失败即可自愈；已装快的 hook 因集合幂等不会重复执行。
+
+### Known issues
+
+- **niconico 9.20.0（2026-11）待重新锚定**：反编译 9.20.0 base.apk 确认 4 个 DexKit 字符串指纹已彻底消失
+  （`oxInAppAd`、`baseFrameSizeDp`、`AdBannerContainer`、`premiumExpirationDateText` 在 dex 中 0 命中），
+  对应 4 个混淆子 hook（广告工厂 `bm.i` / Compose Banner `qk.c` / 设置会员状态 `pp.z1` 等）会退化为
+  「DexKit 找不到 → 盲信已漂移的 fallback 短名」，可能静默 hook 到无关类。存活指纹仅
+  `adUnitId`（`zu1`）、`nativeAd`（多为第三方 SDK 噪声）、`isPremium`（12 个类，含稳定
+  `NicoSession`）。5 个稳定类名（`SettingFragment`/`InAppAdMobView`/`InAppAdGenerationView`/
+  `PlayerVideoAdvertisementView`/`NicoSession`）9.20 仍全部存在，故设置入口、广告 View 隐藏、
+  会员解锁（NicoSession 路径）仍应可用。**重新锚定需真机验证，当前未做。**
 
 ## [1.0.3] - 2026-07
 
