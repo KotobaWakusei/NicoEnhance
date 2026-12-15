@@ -115,6 +115,17 @@ public class NicoEnhance extends XposedModule {
     private final AtomicBoolean markActiveReported = new AtomicBoolean();
 
     /**
+     * Guards the periodic heartbeat loop so it is started exactly once per target process.
+     */
+    private final AtomicBoolean heartbeatLoopStarted = new AtomicBoolean();
+
+    /**
+     * Main-looper handler that drives the heartbeat loop inside the target process.
+     */
+    private final android.os.Handler heartbeatHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /**
      * One-shot retry guard for app hooks. {@code installAppHooks} only runs during
      * {@code onPackageLoaded}, when the target's classpath may not yet be fully visible to
      * {@code Class.forName}. The first {@code Activity.onResume} guarantees the process is
@@ -271,6 +282,75 @@ public class NicoEnhance extends XposedModule {
                 log(Log.WARN, TAG, "Failed to record target-process injection timestamp", t);
             }
         }
+    }
+
+    /**
+     * Send a heartbeat to the module UI.
+     *
+     * <p>Replaces the old one-shot "injected at least once within 24 hours" marker. The target
+     * process refreshes the heartbeat on a timer while it is alive, so the UI can tell a live
+     * module from one whose host process died. The heartbeat also carries the capability
+     * bitmask — which hook families actually installed — so the UI reports real feature state
+     * instead of a single green dot.</p>
+     */
+    private void sendHeartbeat(Context ctx) {
+        if (ctx == null) return;
+        try {
+            Bundle extras = new Bundle();
+            int capabilities = currentCapabilities();
+            extras.putInt(ModuleConstants.KEY_CAPABILITIES, capabilities);
+            extras.putInt(ModuleConstants.KEY_REPORTED_HOOK_GROUPS, installedAppHooks.size());
+            Bundle result = ctx.getContentResolver().call(
+                    ModuleConstants.CONFIG_URI,
+                    ModuleConstants.METHOD_REPORT_HEARTBEAT, null, extras);
+            if (result == null || !result.getBoolean("ok", false)) {
+                log(Log.WARN, TAG, "ConfigProvider did not confirm the heartbeat");
+            }
+        } catch (Throwable t) {
+            log(Log.WARN, TAG, "Failed to send heartbeat to the module UI", t);
+        }
+    }
+
+    /**
+     * Map the installed hook-group names onto the capability bitmask the UI understands.
+     * Unknown or pending groups simply do not contribute a bit.
+     */
+    private int currentCapabilities() {
+        int capabilities = 0;
+        for (String group : installedAppHooks) {
+            switch (group) {
+                case "settingsEntry": capabilities |= ModuleState.CAP_SETTINGS_ENTRY; break;
+                case "adRemoval": capabilities |= ModuleState.CAP_AD_REMOVAL; break;
+                case "composeText": capabilities |= ModuleState.CAP_COMPOSE_TEXT; break;
+                case "preference": capabilities |= ModuleState.CAP_PREFERENCE; break;
+                case "premiumUnlock": capabilities |= ModuleState.CAP_PREMIUM_UNLOCK; break;
+                default: break;
+            }
+        }
+        return capabilities;
+    }
+
+    /**
+     * Start the periodic heartbeat loop.
+     *
+     * <p>The loop lives on the main looper of the target process and keeps ticking while the
+     * process is alive (including while niconico sits in the background). When the process is
+     * killed the loop dies with it and the UI's heartbeat goes stale — which is exactly the
+     * signal the UI needs.</p>
+     */
+    private void startHeartbeatLoop(Context ctx) {
+        if (!heartbeatLoopStarted.compareAndSet(false, true)) return;
+        Context appContext = ctx.getApplicationContext();
+        final Context target = appContext != null ? appContext : ctx;
+        heartbeatHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                sendHeartbeat(target);
+                heartbeatHandler.postDelayed(this, ModuleState.HEARTBEAT_INTERVAL_MS);
+            }
+        }, ModuleState.HEARTBEAT_INTERVAL_MS);
+        log(Log.INFO, TAG, "Heartbeat loop started (interval "
+                + ModuleState.HEARTBEAT_INTERVAL_MS + "ms)");
     }
 
     private void hookStringMethods() throws NoSuchMethodException {
@@ -468,6 +548,7 @@ public class NicoEnhance extends XposedModule {
                 currentActivity = new WeakReference<>(a);
                 config.refresh(a);
                 reportTargetInjection(a);
+                startHeartbeatLoop(a);
                 if (installedAppHooks.size() < APP_HOOK_COUNT && appHooksRetried.compareAndSet(false, true)) {
                     installAppHooks(a.getClassLoader());
                 }

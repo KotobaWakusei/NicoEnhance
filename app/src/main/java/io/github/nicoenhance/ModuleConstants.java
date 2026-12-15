@@ -37,8 +37,33 @@ final class ModuleConstants {
     /** Marker the provider sets once the config file has been created from a save. */
     static final String KEY_CONFIG_INITIALIZED = "config_initialized";
 
-    /** Epoch millis recorded by the target process via {@code markActive} after it injects. */
+    /**
+     * Epoch millis recorded by the target process via {@code markActive} after it injects.
+     *
+     * @deprecated superseded by {@link #KEY_LAST_HEARTBEAT_TS}; kept only so an upgraded module
+     * can still read the legacy marker and seed the first heartbeat from it.
+     */
+    @Deprecated
     static final String KEY_LAST_TARGET_HOOK_TS = "last_target_hook_ts";
+
+    /** Epoch millis of the most recent heartbeat sent by the target process. */
+    static final String KEY_LAST_HEARTBEAT_TS = "last_heartbeat_ts";
+
+    /** Epoch millis of the very first heartbeat sent by the target process. */
+    static final String KEY_FIRST_HEARTBEAT_TS = "first_heartbeat_ts";
+
+    /** Bitmask of hook families the target process reported as installed. */
+    static final String KEY_CAPABILITIES = "capabilities";
+
+    /** Number of hook families the target process reported on. */
+    static final String KEY_REPORTED_HOOK_GROUPS = "reported_hook_groups";
+
+    /** Provider method names used across the module<->UI bridge. */
+    static final String METHOD_GET_CONFIG = "getConfig";
+    static final String METHOD_SAVE_CONFIG = "saveConfig";
+    static final String METHOD_MARK_ACTIVE = "markActive";
+    static final String METHOD_REPORT_HEARTBEAT = "reportHeartbeat";
+    static final String METHOD_GET_STATE = "getState";
 
     static final String KEY_TRANSLATION_ENABLED = "translation_enabled";
     static final String KEY_RUNTIME_TEXT_TRANSLATION_ENABLED = "runtime_text_translation_enabled";

@@ -23,12 +23,12 @@ public final class ConfigProvider extends ContentProvider {
         if (context == null) return null;
         SharedPreferences prefs = context.getSharedPreferences(ModuleConstants.PREFS_NAME, Context.MODE_PRIVATE);
         Bundle result = new Bundle();
-        if ("getConfig".equals(method)) {
+        if (ModuleConstants.METHOD_GET_CONFIG.equals(method)) {
             for (int i = 0; i < ModuleConstants.CONFIG_KEYS.length; i++) result.putBoolean(ModuleConstants.CONFIG_KEYS[i], prefs.getBoolean(ModuleConstants.CONFIG_KEYS[i], ModuleConstants.CONFIG_DEFAULTS[i]));
             result.putBoolean(ModuleConstants.KEY_CONFIG_INITIALIZED, prefs.getBoolean(ModuleConstants.KEY_CONFIG_INITIALIZED, false));
             return result;
         }
-        if ("saveConfig".equals(method)) {
+        if (ModuleConstants.METHOD_SAVE_CONFIG.equals(method)) {
             if (extras == null) return result;
             SharedPreferences.Editor editor = prefs.edit();
             for (int i = 0; i < ModuleConstants.CONFIG_KEYS.length; i++) {
@@ -39,17 +39,67 @@ public final class ConfigProvider extends ContentProvider {
             result.putBoolean("ok", true);
             return result;
         }
-        if ("markActive".equals(method)) {
-            // The module UI shares this provider UID, but must never be able to report a
-            // successful target-process injection itself. Only niconico may refresh this signal.
+        if (ModuleConstants.METHOD_MARK_ACTIVE.equals(method)) {
+            // Legacy one-shot marker kept for modules that predate the heartbeat protocol.
+            // It is folded into the heartbeat state so the UI has a single source of truth.
             if (!isTargetCaller()) {
                 throw new SecurityException("Only niconico may report target hook activity");
             }
-            prefs.edit().putLong(ModuleConstants.KEY_LAST_TARGET_HOOK_TS, System.currentTimeMillis()).apply();
+            recordHeartbeat(prefs, 0, 0);
             result.putBoolean("ok", true);
             return result;
         }
+        if (ModuleConstants.METHOD_REPORT_HEARTBEAT.equals(method)) {
+            // Only the target process may refresh the heartbeat — the module UI process shares
+            // this UID and therefore must not be able to fake a running module.
+            if (!isTargetCaller()) {
+                throw new SecurityException("Only niconico may report target hook activity");
+            }
+            int capabilities = extras != null ? extras.getInt(ModuleConstants.KEY_CAPABILITIES, 0) : 0;
+            int reportedGroups = extras != null ? extras.getInt(ModuleConstants.KEY_REPORTED_HOOK_GROUPS, 0) : 0;
+            recordHeartbeat(prefs, capabilities, reportedGroups);
+            result.putBoolean("ok", true);
+            return result;
+        }
+        if (ModuleConstants.METHOD_GET_STATE.equals(method)) {
+            // Read-only snapshot for the UI. No write, no capability of its own.
+            long last = prefs.getLong(ModuleConstants.KEY_LAST_HEARTBEAT_TS, 0L);
+            if (last <= 0L) {
+                // Seed from the legacy marker so an upgrade does not report "unknown" for a
+                // module that was demonstrably running before.
+                last = prefs.getLong(ModuleConstants.KEY_LAST_TARGET_HOOK_TS, 0L);
+            }
+            result.putLong(ModuleConstants.KEY_LAST_HEARTBEAT_TS, last);
+            result.putLong(ModuleConstants.KEY_FIRST_HEARTBEAT_TS,
+                    prefs.getLong(ModuleConstants.KEY_FIRST_HEARTBEAT_TS, 0L));
+            result.putInt(ModuleConstants.KEY_CAPABILITIES,
+                    prefs.getInt(ModuleConstants.KEY_CAPABILITIES, 0));
+            result.putInt(ModuleConstants.KEY_REPORTED_HOOK_GROUPS,
+                    prefs.getInt(ModuleConstants.KEY_REPORTED_HOOK_GROUPS, 0));
+            return result;
+        }
         return result;
+    }
+
+    /**
+     * Persist a heartbeat from the target process.
+     *
+     * <p>The first heartbeat also seeds {@code firstSeenTs} so the UI can tell "never ran" from
+     * "ran before, stopped now". Capabilities are stored as-is: the target process owns the
+     * truth about which hook families are alive.</p>
+     */
+    private void recordHeartbeat(SharedPreferences prefs, int capabilities, int reportedGroups) {
+        long now = System.currentTimeMillis();
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.putLong(ModuleConstants.KEY_LAST_HEARTBEAT_TS, now);
+        if (prefs.getLong(ModuleConstants.KEY_FIRST_HEARTBEAT_TS, 0L) <= 0L) {
+            editor.putLong(ModuleConstants.KEY_FIRST_HEARTBEAT_TS, now);
+        }
+        editor.putInt(ModuleConstants.KEY_CAPABILITIES, capabilities);
+        editor.putInt(ModuleConstants.KEY_REPORTED_HOOK_GROUPS, reportedGroups);
+        // Keep the legacy key in sync so a downgraded module still sees a sane marker.
+        editor.putLong(ModuleConstants.KEY_LAST_TARGET_HOOK_TS, now);
+        editor.apply();
     }
 
     private boolean isTargetCaller() {
