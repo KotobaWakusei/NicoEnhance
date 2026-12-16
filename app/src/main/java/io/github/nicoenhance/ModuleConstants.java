@@ -21,12 +21,6 @@ final class ModuleConstants {
     /** niconico package that this module injects into. */
     static final String TARGET_PACKAGE = "jp.nicovideo.android";
 
-    /**
-     * The module's own applicationId. Must stay in the {@code io.github.<user>.<app>} form so
-     * LSPosed accepts the module's repository ownership for scope approval.
-     */
-    static final String MODULE_PACKAGE = "io.github.kotobawakusei.nicoenhance";
-
     /** ContentProvider authority pair wire-mounting the injected module to the module UI. */
     static final String CONFIG_AUTHORITY = "io.github.kotobawakusei.nicoenhance.config";
     static final Uri CONFIG_URI = Uri.parse("content://" + CONFIG_AUTHORITY);
@@ -65,6 +59,12 @@ final class ModuleConstants {
     static final String METHOD_REPORT_HEARTBEAT = "reportHeartbeat";
     static final String METHOD_GET_STATE = "getState";
 
+    /**
+     * Boolean bundle key the provider answers a mutating call with. The module side reads it
+     * back to decide whether the write reached the provider store.
+     */
+    static final String KEY_OK = "ok";
+
     static final String KEY_TRANSLATION_ENABLED = "translation_enabled";
     static final String KEY_RUNTIME_TEXT_TRANSLATION_ENABLED = "runtime_text_translation_enabled";
     static final String KEY_WEBVIEW_TRANSLATION_ENABLED = "webview_translation_enabled";
@@ -84,4 +84,16 @@ final class ModuleConstants {
 
     /** Defaults matching {@link #CONFIG_KEYS} index-for-index. */
     static final boolean[] CONFIG_DEFAULTS = {true, true, true, true, false, true};
+
+    /**
+     * Named indices into the parallel {@link #CONFIG_KEYS} / {@link #CONFIG_DEFAULTS} arrays.
+     * The two arrays are read with the same index in ~20 places; bare {@code 0..5} literals
+     * there made a mis-pairing silently read the wrong toggle.
+     */
+    static final int IDX_TRANSLATION_ENABLED = 0;
+    static final int IDX_RUNTIME_TEXT_TRANSLATION_ENABLED = 1;
+    static final int IDX_WEBVIEW_TRANSLATION_ENABLED = 2;
+    static final int IDX_AD_REMOVAL_ENABLED = 3;
+    static final int IDX_DEBUG_LOG_ENABLED = 4;
+    static final int IDX_PREMIUM_UNLOCK_ENABLED = 5;
 }

@@ -17,9 +17,16 @@
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
         <item name="colorOutline">#33000000</item>
         <item name="colorOnError">#FFFFFFFF</item>
-        <item name="colorError">@color/status_inactive</item>
+        <item name="colorError">@color/status_stopped</item>
         <item name="android:windowBackground">@color/md3_background</item>
         <item name="materialButtonStyle">@style/Widget.MaterialComponents.Button</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog</item>
+
+        <!-- Verdict palette exposed as theme attributes so the layout can reference the four
+             states by name instead of hard-coding hex values in markup. -->
+        <item name="colorHealthy">@color/status_healthy</item>
+        <item name="colorDegraded">@color/status_degraded</item>
+        <item name="colorStopped">@color/status_stopped</item>
+        <item name="colorUnknown">@color/status_unknown</item>
     </style>
 </resources>

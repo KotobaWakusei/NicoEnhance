@@ -17,9 +17,15 @@
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
         <item name="colorOutline">#33FFFFFF</item>
         <item name="colorOnError">#FFFFFFFF</item>
-        <item name="colorError">@color/status_inactive</item>
+        <item name="colorError">@color/status_stopped</item>
         <item name="android:windowBackground">@color/md3_background</item>
         <item name="materialButtonStyle">@style/Widget.MaterialComponents.Button</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog</item>
+
+        <!-- Same four verdicts as the day theme, only re-tuned for dark surfaces. -->
+        <item name="colorHealthy">@color/status_healthy</item>
+        <item name="colorDegraded">@color/status_degraded</item>
+        <item name="colorStopped">@color/status_stopped</item>
+        <item name="colorUnknown">@color/status_unknown</item>
     </style>
 </resources>

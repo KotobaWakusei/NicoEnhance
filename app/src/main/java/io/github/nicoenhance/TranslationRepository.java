@@ -39,9 +39,9 @@ public class TranslationRepository {
     private static final int CACHEABLE_TEXT_MAX = 256;
 
     /**
-     * Insert into an unbounded numeric/string cache; when it passes {@link #EXACT_CACHE_LIMIT}
-     * entries the whole cache is cleared so long-lived UIs (comment streams, dynamic lists)
-     * cannot grow memory without bound.
+     * Insert into the exact-text cache; when it passes {@link #EXACT_CACHE_LIMIT} entries the
+     * whole cache is cleared so long-lived UIs (comment streams, dynamic lists) cannot grow
+     * memory without bound.
      */
     private static void putBounded(Map<String, String> cache, String key, String value) {
         if (cache.size() >= EXACT_CACHE_LIMIT) cache.clear();

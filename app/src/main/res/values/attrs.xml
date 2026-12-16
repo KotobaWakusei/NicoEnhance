@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Custom theme attributes.
+
+    The four module verdicts each get their own attribute so the layout and the code can talk
+    about "the degraded colour" instead of a raw hex value, and so the day and night themes can
+    swap the whole palette by overriding four items.
+-->
+<resources>
+    <attr name="colorHealthy" format="color" />
+    <attr name="colorDegraded" format="color" />
+    <attr name="colorStopped" format="color" />
+    <attr name="colorUnknown" format="color" />
+</resources>

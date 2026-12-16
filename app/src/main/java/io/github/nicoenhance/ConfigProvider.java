@@ -36,17 +36,18 @@ public final class ConfigProvider extends ContentProvider {
             }
             editor.putBoolean(ModuleConstants.KEY_CONFIG_INITIALIZED, true);
             editor.apply();
-            result.putBoolean("ok", true);
+            result.putBoolean(ModuleConstants.KEY_OK, true);
             return result;
         }
         if (ModuleConstants.METHOD_MARK_ACTIVE.equals(method)) {
             // Legacy one-shot marker kept for modules that predate the heartbeat protocol.
-            // It is folded into the heartbeat state so the UI has a single source of truth.
+            // It only refreshes the timestamp: writing capabilities here would wipe the real
+            // capability report a running target process has already sent.
             if (!isTargetCaller()) {
                 throw new SecurityException("Only niconico may report target hook activity");
             }
-            recordHeartbeat(prefs, 0, 0);
-            result.putBoolean("ok", true);
+            recordHeartbeat(prefs, -1, -1);
+            result.putBoolean(ModuleConstants.KEY_OK, true);
             return result;
         }
         if (ModuleConstants.METHOD_REPORT_HEARTBEAT.equals(method)) {
@@ -58,7 +59,7 @@ public final class ConfigProvider extends ContentProvider {
             int capabilities = extras != null ? extras.getInt(ModuleConstants.KEY_CAPABILITIES, 0) : 0;
             int reportedGroups = extras != null ? extras.getInt(ModuleConstants.KEY_REPORTED_HOOK_GROUPS, 0) : 0;
             recordHeartbeat(prefs, capabilities, reportedGroups);
-            result.putBoolean("ok", true);
+            result.putBoolean(ModuleConstants.KEY_OK, true);
             return result;
         }
         if (ModuleConstants.METHOD_GET_STATE.equals(method)) {
@@ -87,6 +88,10 @@ public final class ConfigProvider extends ContentProvider {
      * <p>The first heartbeat also seeds {@code firstSeenTs} so the UI can tell "never ran" from
      * "ran before, stopped now". Capabilities are stored as-is: the target process owns the
      * truth about which hook families are alive.</p>
+     *
+     * <p>A negative {@code capabilities} or {@code reportedGroups} means "no new information" —
+     * the existing stored values are kept. The legacy one-shot marker uses this so it can
+     * refresh the timestamp without erasing a real capability report.</p>
      */
     private void recordHeartbeat(SharedPreferences prefs, int capabilities, int reportedGroups) {
         long now = System.currentTimeMillis();
@@ -95,8 +100,12 @@ public final class ConfigProvider extends ContentProvider {
         if (prefs.getLong(ModuleConstants.KEY_FIRST_HEARTBEAT_TS, 0L) <= 0L) {
             editor.putLong(ModuleConstants.KEY_FIRST_HEARTBEAT_TS, now);
         }
-        editor.putInt(ModuleConstants.KEY_CAPABILITIES, capabilities);
-        editor.putInt(ModuleConstants.KEY_REPORTED_HOOK_GROUPS, reportedGroups);
+        if (capabilities >= 0) {
+            editor.putInt(ModuleConstants.KEY_CAPABILITIES, capabilities);
+        }
+        if (reportedGroups >= 0) {
+            editor.putInt(ModuleConstants.KEY_REPORTED_HOOK_GROUPS, reportedGroups);
+        }
         // Keep the legacy key in sync so a downgraded module still sees a sane marker.
         editor.putLong(ModuleConstants.KEY_LAST_TARGET_HOOK_TS, now);
         editor.apply();

@@ -9,9 +9,23 @@
     <color name="text_secondary">#99000000</color>
     <color name="text_tertiary">#66000000</color>
 
-    <!-- Status colors -->
-    <color name="status_active">#FF4CAF50</color>
-    <color name="status_inactive">#FFF44336</color>
+    <!-- Legacy aliases. Kept so older references keep resolving; the verdict palette below
+         is what the status card actually uses now. -->
+    <color name="status_active">#FF1B873F</color>
+    <color name="status_inactive">#FFC5221F</color>
+
+    <!-- Verdict palette. The four states must stay visually distinct, so each one gets its own
+         hue: green = healthy, amber = degraded, red = stopped, neutral grey = never observed. -->
+    <color name="status_healthy">#FF1B873F</color>
+    <color name="status_degraded">#FFB26500</color>
+    <color name="status_stopped">#FFC5221F</color>
+    <color name="status_unknown">#FF6B6B6B</color>
+
+    <!-- Low-alpha containers for the same four states (chips, badge backgrounds). -->
+    <color name="status_healthy_container">#1F1B873F</color>
+    <color name="status_degraded_container">#1FB26500</color>
+    <color name="status_stopped_container">#1FC5221F</color>
+    <color name="status_unknown_container">#1F6B6B6B</color>
 
     <!-- Surface variants -->
     <color name="surface_container">#FFF5F5F5</color>

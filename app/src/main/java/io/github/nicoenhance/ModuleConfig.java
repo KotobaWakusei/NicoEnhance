@@ -4,8 +4,12 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.SystemClock;
 
 import static io.github.nicoenhance.ModuleConstants.CONFIG_URI;
+import static io.github.nicoenhance.ModuleConstants.KEY_OK;
+import static io.github.nicoenhance.ModuleConstants.METHOD_GET_CONFIG;
+import static io.github.nicoenhance.ModuleConstants.METHOD_SAVE_CONFIG;
 
 /**
  * Snapshot of the module's feature toggles as seen by the injected niconico process.
@@ -22,35 +26,35 @@ final class ModuleConfig {
 
     private volatile boolean loaded;
     private volatile long lastRefreshElapsed;
-    private volatile boolean translationEnabled = ModuleConstants.CONFIG_DEFAULTS[0];
-    private volatile boolean runtimeTextTranslationEnabled = ModuleConstants.CONFIG_DEFAULTS[1];
-    private volatile boolean webViewTranslationEnabled = ModuleConstants.CONFIG_DEFAULTS[2];
-    private volatile boolean adRemovalEnabled = ModuleConstants.CONFIG_DEFAULTS[3];
-    private volatile boolean debugLogEnabled = ModuleConstants.CONFIG_DEFAULTS[4];
-    private volatile boolean premiumUnlockEnabled = ModuleConstants.CONFIG_DEFAULTS[5];
+    private volatile boolean translationEnabled = ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_TRANSLATION_ENABLED];
+    private volatile boolean runtimeTextTranslationEnabled = ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_RUNTIME_TEXT_TRANSLATION_ENABLED];
+    private volatile boolean webViewTranslationEnabled = ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_WEBVIEW_TRANSLATION_ENABLED];
+    private volatile boolean adRemovalEnabled = ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_AD_REMOVAL_ENABLED];
+    private volatile boolean debugLogEnabled = ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_DEBUG_LOG_ENABLED];
+    private volatile boolean premiumUnlockEnabled = ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_PREMIUM_UNLOCK_ENABLED];
 
     void refresh(Context context) {
-        Bundle remote = callProvider(context, "getConfig", null);
+        Bundle remote = callProvider(context, METHOD_GET_CONFIG, null);
         SharedPreferences prefs = getPreferences(context);
         if (remote != null
                 && !remote.getBoolean(ModuleConstants.KEY_CONFIG_INITIALIZED, false)
                 && hasLegacyConfig(prefs)) {
             Bundle legacy = new Bundle();
             legacy.putBoolean(ModuleConstants.KEY_TRANSLATION_ENABLED,
-                    prefs.getBoolean(ModuleConstants.KEY_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[0]));
+                    prefs.getBoolean(ModuleConstants.KEY_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_TRANSLATION_ENABLED]));
             legacy.putBoolean(ModuleConstants.KEY_RUNTIME_TEXT_TRANSLATION_ENABLED,
-                    prefs.getBoolean(ModuleConstants.KEY_RUNTIME_TEXT_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[1]));
+                    prefs.getBoolean(ModuleConstants.KEY_RUNTIME_TEXT_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_RUNTIME_TEXT_TRANSLATION_ENABLED]));
             legacy.putBoolean(ModuleConstants.KEY_WEBVIEW_TRANSLATION_ENABLED,
-                    prefs.getBoolean(ModuleConstants.KEY_WEBVIEW_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[2]));
+                    prefs.getBoolean(ModuleConstants.KEY_WEBVIEW_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_WEBVIEW_TRANSLATION_ENABLED]));
             legacy.putBoolean(ModuleConstants.KEY_AD_REMOVAL_ENABLED,
-                    prefs.getBoolean(ModuleConstants.KEY_AD_REMOVAL_ENABLED, ModuleConstants.CONFIG_DEFAULTS[3]));
+                    prefs.getBoolean(ModuleConstants.KEY_AD_REMOVAL_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_AD_REMOVAL_ENABLED]));
             legacy.putBoolean(ModuleConstants.KEY_DEBUG_LOG_ENABLED,
-                    prefs.getBoolean(ModuleConstants.KEY_DEBUG_LOG_ENABLED, ModuleConstants.CONFIG_DEFAULTS[4]));
+                    prefs.getBoolean(ModuleConstants.KEY_DEBUG_LOG_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_DEBUG_LOG_ENABLED]));
             legacy.putBoolean(ModuleConstants.KEY_PREMIUM_UNLOCK_ENABLED,
-                    prefs.getBoolean(ModuleConstants.KEY_PREMIUM_UNLOCK_ENABLED, ModuleConstants.CONFIG_DEFAULTS[5]));
-            Bundle migrated = callProvider(context, "saveConfig", legacy);
-            if (migrated != null && migrated.getBoolean("ok", false)) {
-                remote = callProvider(context, "getConfig", null);
+                    prefs.getBoolean(ModuleConstants.KEY_PREMIUM_UNLOCK_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_PREMIUM_UNLOCK_ENABLED]));
+            Bundle migrated = callProvider(context, METHOD_SAVE_CONFIG, legacy);
+            if (migrated != null && migrated.getBoolean(KEY_OK, false)) {
+                remote = callProvider(context, METHOD_GET_CONFIG, null);
             }
         }
         if (remote != null) {
@@ -59,26 +63,26 @@ final class ModuleConfig {
             return;
         }
         if (prefs == null) return;
-        translationEnabled = prefs.getBoolean(ModuleConstants.KEY_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[0]);
-        runtimeTextTranslationEnabled = prefs.getBoolean(ModuleConstants.KEY_RUNTIME_TEXT_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[1]);
-        webViewTranslationEnabled = prefs.getBoolean(ModuleConstants.KEY_WEBVIEW_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[2]);
-        adRemovalEnabled = prefs.getBoolean(ModuleConstants.KEY_AD_REMOVAL_ENABLED, ModuleConstants.CONFIG_DEFAULTS[3]);
-        debugLogEnabled = prefs.getBoolean(ModuleConstants.KEY_DEBUG_LOG_ENABLED, ModuleConstants.CONFIG_DEFAULTS[4]);
-        premiumUnlockEnabled = prefs.getBoolean(ModuleConstants.KEY_PREMIUM_UNLOCK_ENABLED, ModuleConstants.CONFIG_DEFAULTS[5]);
+        translationEnabled = prefs.getBoolean(ModuleConstants.KEY_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_TRANSLATION_ENABLED]);
+        runtimeTextTranslationEnabled = prefs.getBoolean(ModuleConstants.KEY_RUNTIME_TEXT_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_RUNTIME_TEXT_TRANSLATION_ENABLED]);
+        webViewTranslationEnabled = prefs.getBoolean(ModuleConstants.KEY_WEBVIEW_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_WEBVIEW_TRANSLATION_ENABLED]);
+        adRemovalEnabled = prefs.getBoolean(ModuleConstants.KEY_AD_REMOVAL_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_AD_REMOVAL_ENABLED]);
+        debugLogEnabled = prefs.getBoolean(ModuleConstants.KEY_DEBUG_LOG_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_DEBUG_LOG_ENABLED]);
+        premiumUnlockEnabled = prefs.getBoolean(ModuleConstants.KEY_PREMIUM_UNLOCK_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_PREMIUM_UNLOCK_ENABLED]);
         markRefreshed();
     }
 
     private void applyFromBundle(Bundle remote) {
-        translationEnabled = remote.getBoolean(ModuleConstants.KEY_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[0]);
-        runtimeTextTranslationEnabled = remote.getBoolean(ModuleConstants.KEY_RUNTIME_TEXT_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[1]);
-        webViewTranslationEnabled = remote.getBoolean(ModuleConstants.KEY_WEBVIEW_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[2]);
-        adRemovalEnabled = remote.getBoolean(ModuleConstants.KEY_AD_REMOVAL_ENABLED, ModuleConstants.CONFIG_DEFAULTS[3]);
-        debugLogEnabled = remote.getBoolean(ModuleConstants.KEY_DEBUG_LOG_ENABLED, ModuleConstants.CONFIG_DEFAULTS[4]);
-        premiumUnlockEnabled = remote.getBoolean(ModuleConstants.KEY_PREMIUM_UNLOCK_ENABLED, ModuleConstants.CONFIG_DEFAULTS[5]);
+        translationEnabled = remote.getBoolean(ModuleConstants.KEY_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_TRANSLATION_ENABLED]);
+        runtimeTextTranslationEnabled = remote.getBoolean(ModuleConstants.KEY_RUNTIME_TEXT_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_RUNTIME_TEXT_TRANSLATION_ENABLED]);
+        webViewTranslationEnabled = remote.getBoolean(ModuleConstants.KEY_WEBVIEW_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_WEBVIEW_TRANSLATION_ENABLED]);
+        adRemovalEnabled = remote.getBoolean(ModuleConstants.KEY_AD_REMOVAL_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_AD_REMOVAL_ENABLED]);
+        debugLogEnabled = remote.getBoolean(ModuleConstants.KEY_DEBUG_LOG_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_DEBUG_LOG_ENABLED]);
+        premiumUnlockEnabled = remote.getBoolean(ModuleConstants.KEY_PREMIUM_UNLOCK_ENABLED, ModuleConstants.CONFIG_DEFAULTS[ModuleConstants.IDX_PREMIUM_UNLOCK_ENABLED]);
     }
 
     private void markRefreshed() {
-        lastRefreshElapsed = android.os.SystemClock.elapsedRealtime();
+        lastRefreshElapsed = SystemClock.elapsedRealtime();
         loaded = true;
     }
 
@@ -106,7 +110,7 @@ final class ModuleConfig {
      * option still takes effect within {@link #REFRESH_THROTTLE_MS}.
      */
     void refreshThrottled(Context context) {
-        if (loaded && android.os.SystemClock.elapsedRealtime() - lastRefreshElapsed < REFRESH_THROTTLE_MS) {
+        if (loaded && SystemClock.elapsedRealtime() - lastRefreshElapsed < REFRESH_THROTTLE_MS) {
             return;
         }
         refresh(context);
@@ -128,8 +132,8 @@ final class ModuleConfig {
         values.putBoolean(ModuleConstants.KEY_AD_REMOVAL_ENABLED, adRemovalEnabled);
         values.putBoolean(ModuleConstants.KEY_DEBUG_LOG_ENABLED, debugLogEnabled);
         values.putBoolean(ModuleConstants.KEY_PREMIUM_UNLOCK_ENABLED, premiumUnlockEnabled);
-        Bundle result = callProvider(context, "saveConfig", values);
-        if (result == null || !result.getBoolean("ok", false)) {
+        Bundle result = callProvider(context, METHOD_SAVE_CONFIG, values);
+        if (result == null || !result.getBoolean(KEY_OK, false)) {
             SharedPreferences prefs = getPreferences(context);
             if (prefs != null) {
                 prefs.edit()
@@ -148,50 +152,8 @@ final class ModuleConfig {
         this.adRemovalEnabled = adRemovalEnabled;
         this.debugLogEnabled = debugLogEnabled;
         this.premiumUnlockEnabled = premiumUnlockEnabled;
-        lastRefreshElapsed = android.os.SystemClock.elapsedRealtime();
+        lastRefreshElapsed = SystemClock.elapsedRealtime();
         loaded = true;
-    }
-
-    /**
-     * One-shot migration of pre-provider SharedPreferences values into the provider store.
-     * Called by NicoEnhance#ensureConfigLoaded before the lazy config snapshot is taken.
-     * Returns true when values were migrated (the caller then re-reads the snapshot).
-     */
-    boolean migrateLegacyIfNeeded(Context context) {
-        Bundle remote = callProvider(context, "getConfig", null);
-        if (remote == null) return false;
-        if (remote.getBoolean(ModuleConstants.KEY_CONFIG_INITIALIZED, false)) return false;
-        SharedPreferences prefs = getPreferences(context);
-        if (!hasLegacyConfig(prefs)) return false;
-        Bundle legacy = new Bundle();
-        legacy.putBoolean(ModuleConstants.KEY_TRANSLATION_ENABLED,
-                prefs.getBoolean(ModuleConstants.KEY_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[0]));
-        legacy.putBoolean(ModuleConstants.KEY_RUNTIME_TEXT_TRANSLATION_ENABLED,
-                prefs.getBoolean(ModuleConstants.KEY_RUNTIME_TEXT_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[1]));
-        legacy.putBoolean(ModuleConstants.KEY_WEBVIEW_TRANSLATION_ENABLED,
-                prefs.getBoolean(ModuleConstants.KEY_WEBVIEW_TRANSLATION_ENABLED, ModuleConstants.CONFIG_DEFAULTS[2]));
-        legacy.putBoolean(ModuleConstants.KEY_AD_REMOVAL_ENABLED,
-                prefs.getBoolean(ModuleConstants.KEY_AD_REMOVAL_ENABLED, ModuleConstants.CONFIG_DEFAULTS[3]));
-        legacy.putBoolean(ModuleConstants.KEY_DEBUG_LOG_ENABLED,
-                prefs.getBoolean(ModuleConstants.KEY_DEBUG_LOG_ENABLED, ModuleConstants.CONFIG_DEFAULTS[4]));
-        legacy.putBoolean(ModuleConstants.KEY_PREMIUM_UNLOCK_ENABLED,
-                prefs.getBoolean(ModuleConstants.KEY_PREMIUM_UNLOCK_ENABLED, ModuleConstants.CONFIG_DEFAULTS[5]));
-        Bundle migrated = callProvider(context, "saveConfig", legacy);
-        return migrated != null && migrated.getBoolean("ok", false);
-    }
-
-    /** Shallow copy, so a requesting hook family can refresh without mutating other readers. */
-    ModuleConfig copy() {
-        ModuleConfig c = new ModuleConfig();
-        c.loaded = loaded;
-        c.lastRefreshElapsed = lastRefreshElapsed;
-        c.translationEnabled = translationEnabled;
-        c.runtimeTextTranslationEnabled = runtimeTextTranslationEnabled;
-        c.webViewTranslationEnabled = webViewTranslationEnabled;
-        c.adRemovalEnabled = adRemovalEnabled;
-        c.debugLogEnabled = debugLogEnabled;
-        c.premiumUnlockEnabled = premiumUnlockEnabled;
-        return c;
     }
 
     boolean isTranslationEnabled() { return translationEnabled; }
