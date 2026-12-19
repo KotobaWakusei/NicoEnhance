@@ -82,6 +82,10 @@ public class MainActivity extends AppCompatActivity {
     /** Mirror of the four switch states, so a toggle can save the other flags unchanged. */
     private final boolean[] featureEnabled = new boolean[4];
 
+    /** Last capability/verdict rendered into the chip rows; skips rebuilding them on unchanged resumes. */
+    private int renderedCapabilities = -1;
+    private int renderedVerdict = -1;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -181,6 +185,10 @@ public class MainActivity extends AppCompatActivity {
      */
     private void renderModuleState(ModuleStateSnapshot snapshot) {
         int verdict = snapshot.verdict();
+        // Compute both capability name lists once and reuse them for the detail text and the
+        // chip rows instead of rebuilding them three times per refresh.
+        List<String> enabled = enabledCapabilityNames(snapshot.capabilities);
+        List<String> missing = missingCapabilityNames(snapshot.capabilities);
 
         int accent;
         int badgeContainer;
@@ -199,7 +207,7 @@ public class MainActivity extends AppCompatActivity {
                 accent = R.color.status_degraded;
                 badgeContainer = R.color.status_degraded_container;
                 verdictTitle = R.string.status_verdict_degraded;
-                detail = buildDegradedDetail(snapshot);
+                detail = buildDegradedDetail(missing);
                 break;
             case ModuleState.VERDICT_STOPPED:
                 accent = R.color.status_stopped;
@@ -237,7 +245,7 @@ public class MainActivity extends AppCompatActivity {
                     : heartbeatText(snapshot.heartbeatAgeMs()));
         }
 
-        renderCapabilities(snapshot, verdict);
+        renderCapabilities(snapshot.capabilities, enabled, missing, verdict);
 
         // Clicking the card is only useful when something can be done about the state: for the
         // unknown / stopped verdicts that means jumping to LSPosed, otherwise a refresh.
@@ -253,8 +261,7 @@ public class MainActivity extends AppCompatActivity {
      * features are broken, so the missing families are named explicitly instead of a vague
      * "something is off".
      */
-    private String buildDegradedDetail(ModuleStateSnapshot snapshot) {
-        List<String> missing = missingCapabilityNames(snapshot.capabilities);
+    private String buildDegradedDetail(List<String> missing) {
         if (missing.isEmpty()) {
             return getString(R.string.status_hint_degraded_unknown);
         }
@@ -309,10 +316,10 @@ public class MainActivity extends AppCompatActivity {
      * <p>Only the degraded verdict shows the "missing" row — in the other states the user would
      * only be looking at a list of things that do not exist yet.</p>
      */
-    private void renderCapabilities(ModuleStateSnapshot snapshot, int verdict) {
-        List<String> enabled = enabledCapabilityNames(snapshot.capabilities);
-        List<String> missing = missingCapabilityNames(snapshot.capabilities);
-
+    private void renderCapabilities(int capabilities, List<String> enabled, List<String> missing, int verdict) {
+        if (capabilities == renderedCapabilities && verdict == renderedVerdict) return;
+        renderedCapabilities = capabilities;
+        renderedVerdict = verdict;
         capabilityChips.removeAllViews();
         if (enabled.isEmpty()) {
             capabilityChips.addView(buildChip(getString(R.string.status_capabilities_none),

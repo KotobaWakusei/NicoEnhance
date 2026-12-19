@@ -80,8 +80,12 @@ public final class ViewHooks {
                 Object r = chain.proceed();
                 Activity a = (Activity) chain.getThisObject();
                 ctx.onActivityResumed(a);
-                android.view.Window w = a.getWindow();
-                if (w != null) translateViewTree(w.getDecorView());
+                // Skip the decor-view walk entirely when translation is off; otherwise every
+                // resume pays a full view-tree traversal only to no-op on every node.
+                if (ctx.shouldTranslateRuntimeText()) {
+                    android.view.Window w = a.getWindow();
+                    if (w != null) translateViewTree(w.getDecorView());
+                }
                 return r;
             });
     }
@@ -122,7 +126,8 @@ public final class ViewHooks {
      * hooks, and the {@code onResume} walk remains unconditional.
      */
     public void translateAttachedTree(View view) {
-        if (view == null || !translatedSubtrees.add(view)) return;
+        if (view == null || !ctx.shouldTranslateRuntimeText()) return;
+        if (!translatedSubtrees.add(view)) return;
         CommonHooks.translateView(ctx, view);
         if (view instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) view;

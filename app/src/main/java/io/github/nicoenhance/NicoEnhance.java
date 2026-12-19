@@ -45,6 +45,7 @@ public class NicoEnhance extends XposedModule implements HookContext {
 
     private final AtomicBoolean sentinelWarnLogged = new AtomicBoolean();
     private final AtomicBoolean markActiveReported = new AtomicBoolean();
+    private final AtomicBoolean markActiveWarnLogged = new AtomicBoolean();
 
     /**
      * Guards the periodic heartbeat loop so it is started exactly once per target process.
@@ -93,11 +94,15 @@ public class NicoEnhance extends XposedModule implements HookContext {
             log(Log.INFO, TAG, "NicoEnhance: package loaded for " + TARGET);
             if (repo == null) repo = TranslationRepository.fromModuleApk(getModuleApplicationInfo().sourceDir);
             installResourceHooks();
+            // libxposed API 102 exposes the host class loader as getDefaultClassLoader().
+            // The old reflective getClassLoader() lookup never matched this interface, so app
+            // hooks silently waited for the first Activity.onResume retry (running DexKit on the
+            // UI thread during app start-up). Call the typed accessor directly instead.
             try {
-                Method m = param.getClass().getMethod("getClassLoader");
-                installAppHooks((ClassLoader) m.invoke(param));
-            } catch (Exception e) {
-                log(Log.WARN, TAG, "Failed to get ClassLoader from PackageLoadedParam, will retry onPackageReady", e);
+                ClassLoader classLoader = param.getDefaultClassLoader();
+                if (classLoader != null) installAppHooks(classLoader);
+            } catch (Throwable t) {
+                log(Log.WARN, TAG, "Failed to get the host class loader, will retry on first resume", t);
             }
         }
     }
@@ -122,7 +127,7 @@ public class NicoEnhance extends XposedModule implements HookContext {
         }
         try (ClassNameProvider provider = ClassNameProvider.open(classLoader)) {
             installAppHookSafely(installedAppHooks, "settingsEntry",
-                    () -> settingsEntryHooks.hookNicoSettingsEntry(classLoader, provider));
+                    () -> settingsEntryHooks.hookNicoSettingsEntry(classLoader));
             installAppHookSafely(installedAppHooks, "adRemoval",
                     () -> adRemovalHooks.hookAdRemoval(provider));
             installAppHookSafely(installedAppHooks, "composeText",
@@ -194,7 +199,7 @@ public class NicoEnhance extends XposedModule implements HookContext {
             if (result != null && result.getBoolean("ok", false)) {
                 markActiveReported.set(true);
                 log(Log.INFO, TAG, "Target-process injection timestamp recorded");
-            } else {
+            } else if (markActiveWarnLogged.compareAndSet(false, true)) {
                 log(Log.WARN, TAG, "ConfigProvider did not confirm target-process injection timestamp");
             }
         } catch (Throwable t) {

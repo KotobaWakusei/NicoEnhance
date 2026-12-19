@@ -18,7 +18,16 @@ public final class ConfigProvider extends ContentProvider {
 
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
-        if (!isAllowedCaller()) throw new SecurityException("Caller is not authorized for NicoEnhance config");
+        // Resolve the caller's packages once per call; previously isAllowedCaller() and
+        // isTargetCaller() each asked PackageManagerService, so every heartbeat paid two
+        // Binder round-trips to the system server.
+        int callingUid = Binder.getCallingUid();
+        boolean selfCaller = callingUid == Process.myUid();
+        String[] callerPackages = selfCaller ? null : callerPackages(callingUid);
+        boolean targetCaller = containsTargetPackage(callerPackages);
+        if (!selfCaller && !targetCaller) {
+            throw new SecurityException("Caller is not authorized for NicoEnhance config");
+        }
         Context context = getContext();
         if (context == null) return null;
         SharedPreferences prefs = context.getSharedPreferences(ModuleConstants.PREFS_NAME, Context.MODE_PRIVATE);
@@ -43,7 +52,7 @@ public final class ConfigProvider extends ContentProvider {
             // Legacy one-shot marker kept for modules that predate the heartbeat protocol.
             // It only refreshes the timestamp: writing capabilities here would wipe the real
             // capability report a running target process has already sent.
-            if (!isTargetCaller()) {
+            if (!targetCaller) {
                 throw new SecurityException("Only niconico may report target hook activity");
             }
             recordHeartbeat(prefs, -1, -1);
@@ -53,7 +62,7 @@ public final class ConfigProvider extends ContentProvider {
         if (ModuleConstants.METHOD_REPORT_HEARTBEAT.equals(method)) {
             // Only the target process may refresh the heartbeat — the module UI process shares
             // this UID and therefore must not be able to fake a running module.
-            if (!isTargetCaller()) {
+            if (!targetCaller) {
                 throw new SecurityException("Only niconico may report target hook activity");
             }
             int capabilities = extras != null ? extras.getInt(ModuleConstants.KEY_CAPABILITIES, 0) : 0;
@@ -111,24 +120,21 @@ public final class ConfigProvider extends ContentProvider {
         editor.apply();
     }
 
-    private boolean isTargetCaller() {
+    private String[] callerPackages(int uid) {
         Context context = getContext();
-        if (context == null) return false;
-        String[] packages = context.getPackageManager().getPackagesForUid(Binder.getCallingUid());
+        if (context == null) return null;
+        try {
+            return context.getPackageManager().getPackagesForUid(uid);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static boolean containsTargetPackage(String[] packages) {
         if (packages == null) return false;
         for (String packageName : packages) {
             if (ModuleConstants.TARGET_PACKAGE.equals(packageName)) return true;
         }
-        return false;
-    }
-
-    private boolean isAllowedCaller() {
-        if (Binder.getCallingUid() == Process.myUid()) return true;
-        Context context = getContext();
-        if (context == null) return false;
-        String[] packages = context.getPackageManager().getPackagesForUid(Binder.getCallingUid());
-        if (packages == null) return false;
-        for (String packageName : packages) if (ModuleConstants.TARGET_PACKAGE.equals(packageName)) return true;
         return false;
     }
 

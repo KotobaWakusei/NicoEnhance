@@ -27,13 +27,13 @@ final class ModuleStateReader {
      * crashing the settings screen.</p>
      */
     static ModuleStateSnapshot read(Context context) {
-        if (context == null) return new ModuleStateSnapshot(0L, 0L, 0, 0);
+        if (context == null) return new ModuleStateSnapshot(0L, 0, 0);
         try {
             ContentResolver resolver = context.getContentResolver();
             Bundle bundle = resolver.call(CONFIG_URI, ModuleConstants.METHOD_GET_STATE, null, null);
             return ModuleState.fromBundle(bundle);
         } catch (Throwable ignored) {
-            return new ModuleStateSnapshot(0L, 0L, 0, 0);
+            return new ModuleStateSnapshot(0L, 0, 0);
         }
     }
 }

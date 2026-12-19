@@ -2,6 +2,7 @@ package io.github.nicoenhance;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -27,6 +28,9 @@ public class StringTranslations {
      */
     private final Map<String, String> entries;
 
+    /** Length of the longest raw dictionary key; no exact match is possible above it. */
+    private final int maxKeyLength;
+
     /**
      * Dictionary keys with runs of ASCII whitespace collapsed to a single space. Built lazily on
      * first {@link #getNormalized} call.
@@ -39,12 +43,19 @@ public class StringTranslations {
     private volatile Map<String, String> normalizedEntries;
 
     public StringTranslations(Properties props) {
-        Map<String, String> copy = new HashMap<>(Math.max(16, props.size() * 2));
-        for (String name : props.stringPropertyNames()) {
-            String value = props.getProperty(name);
-            if (value != null) copy.put(name, value);
+        // One pass over the entry set instead of stringPropertyNames() + getProperty():
+        // the latter allocates an intermediate Set and locks the Hashtable twice per key.
+        Map<String, String> copy = new HashMap<>(Math.max(16, (int) (props.size() / 0.75f) + 1));
+        int longest = 0;
+        for (Map.Entry<Object, Object> e : props.entrySet()) {
+            if (e.getKey() instanceof String && e.getValue() instanceof String) {
+                String key = (String) e.getKey();
+                copy.put(key, (String) e.getValue());
+                if (key.length() > longest) longest = key.length();
+            }
         }
-        this.entries = copy;
+        this.entries = Collections.unmodifiableMap(copy);
+        this.maxKeyLength = longest;
     }
 
     public static StringTranslations empty() {
@@ -59,6 +70,11 @@ public class StringTranslations {
 
     public int size() {
         return entries.size();
+    }
+
+    /** Length of the longest dictionary key; longer texts cannot match any entry. */
+    public int maxKeyLength() {
+        return maxKeyLength;
     }
 
     public String get(String key) {
@@ -76,11 +92,12 @@ public class StringTranslations {
         if (map == null) {
             synchronized (this) {
                 if (normalizedEntries == null) {
-                    Map<String, String> built = new HashMap<>(Math.max(16, entries.size() * 2));
+                    Map<String, String> built = new HashMap<>(
+                            Math.max(16, (int) (entries.size() / 0.75f) + 1));
                     for (Map.Entry<String, String> e : entries.entrySet()) {
                         built.put(collapseWhitespace(e.getKey()), e.getValue());
                     }
-                    normalizedEntries = built;
+                    normalizedEntries = Collections.unmodifiableMap(built);
                 }
                 map = normalizedEntries;
             }
@@ -88,12 +105,33 @@ public class StringTranslations {
         return map.get(collapseWhitespace(key));
     }
 
+    static boolean isCollapsibleWhitespace(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
+    }
+
     private static String collapseWhitespace(String s) {
-        StringBuilder sb = new StringBuilder(s.length());
-        boolean pendingSpace = false;
-        for (int i = 0; i < s.length(); i++) {
+        final int n = s.length();
+        // Fast path: the vast majority of UI strings are already normalised. Scanning first
+        // and returning the same instance avoids allocating a StringBuilder + String on every
+        // dictionary miss (findExactText calls this on its hot path).
+        boolean normalised = true;
+        for (int i = 0; i < n; i++) {
             char c = s.charAt(i);
-            if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f') {
+            if (!isCollapsibleWhitespace(c)) continue;
+            if (c != ' ' || i == 0 || i == n - 1
+                    || isCollapsibleWhitespace(s.charAt(i - 1))
+                    || isCollapsibleWhitespace(s.charAt(i + 1))) {
+                normalised = false;
+                break;
+            }
+        }
+        if (normalised) return s;
+
+        StringBuilder sb = new StringBuilder(n);
+        boolean pendingSpace = false;
+        for (int i = 0; i < n; i++) {
+            char c = s.charAt(i);
+            if (isCollapsibleWhitespace(c)) {
                 pendingSpace = true;
                 continue;
             }
@@ -114,10 +152,22 @@ public class StringTranslations {
         return resolve(key, 8);
     }
 
+    /**
+     * Whitespace-normalised variant of {@link #resolve(String)}: used as a fallback for
+     * multi-line resources whose indentation differs between the app and the dictionary.
+     */
+    public String resolveNormalized(String key) {
+        if (key == null) return null;
+        return resolveValue(getNormalized(key), 8);
+    }
+
     private String resolve(String key, int depth) {
         if (key == null || depth <= 0) return null;
-        String value = entries.get(key);
-        if (value == null || value.isEmpty()) return null;
+        return resolveValue(entries.get(key), depth);
+    }
+
+    private String resolveValue(String value, int depth) {
+        if (value == null || value.isEmpty() || depth <= 0) return null;
         if (value.startsWith("@string/")) return resolve(value.substring(8), depth - 1);
         return value;
     }

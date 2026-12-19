@@ -12,18 +12,14 @@ final class ModuleStateSnapshot {
     /** Epoch millis of the last heartbeat, 0 when the target was never seen. */
     final long lastHeartbeatTs;
 
-    /** Epoch millis of the first heartbeat, 0 when the target was never seen. */
-    final long firstSeenTs;
-
     /** Bitmask of installed hook families ({@link ModuleState} {@code CAP_*} flags). */
     final int capabilities;
 
     /** Number of hook families the target reported on. */
     final int reportedHookGroups;
 
-    ModuleStateSnapshot(long lastHeartbeatTs, long firstSeenTs, int capabilities, int reportedHookGroups) {
+    ModuleStateSnapshot(long lastHeartbeatTs, int capabilities, int reportedHookGroups) {
         this.lastHeartbeatTs = lastHeartbeatTs;
-        this.firstSeenTs = firstSeenTs;
         this.capabilities = capabilities;
         this.reportedHookGroups = reportedHookGroups;
     }
@@ -35,7 +31,7 @@ final class ModuleStateSnapshot {
 
     /** The verdict this snapshot maps to. */
     int verdict() {
-        return ModuleState.classify(lastHeartbeatTs, firstSeenTs, capabilities, reportedHookGroups);
+        return ModuleState.classify(lastHeartbeatTs, capabilities, reportedHookGroups);
     }
 
     /** Milliseconds since the last heartbeat, 0 when unknown. */

@@ -34,9 +34,28 @@
   精确匹配一直落空；`getNormalized` 折叠空白后匹配，实测可多命中约 94 条翻译。
 - `MainActivity.isSelfHooked` 改为逐行读取、命中即返回，不再每次 `onResume` 全量载入 `/proc/self/maps`。
 - `MainActivity` 翻译统计解析（~4k 行 properties）移出主线程，`onCreate` 不再被 I/O 阻塞。
+- `TranslationRepository.findExactText`：缓存前置并同时缓存译文命中；`StringTranslations.collapseWhitespace`
+  增加零分配快路径（20 万次归一化查询基准 42.5 ms → 13.1 ms）；超出最长词条长度的超长文本（WebView HTML）
+  在进入词典哈希/折叠前快速拒绝。
+- `AdRemovalHooks`：Compose 广告 Banner 的 `getAdEntryView` / `stopAdEntry` / 播放器广告 skip 反射查找按类缓存；
+  Activity 级 `startActivity` 拦截先判断目标再节流读取配置。
+- `CommonHooks`：视图翻译统一门控，翻译关闭时不再逐字段做词典查询；`onResume` 跳过整棵视图树遍历。
+- `ModuleConfig.refresh` 仅在兼容迁移或远端不可用时才读取 SharedPreferences；`ClassNameProvider` 失败缓存改用 `Set`。
+- `ConfigProvider.call` 每次调用只向 PackageManagerService 查询一次调用方包名（原 `isAllowedCaller` + `isTargetCaller` 各查一次）。
+- 数组翻译按资源 id 缓存 `"array.<name>."` 前缀，`findArrayItem` 逐项翻译时不再重复查询资源包名/类型/条目名。
+- `WebViewHooks.loadTranslatedLocalAsset` 先判 URL 再读配置：任何 `WebView.loadUrl` 不再触发 ContentResolver 往返；版权页 HTML 改为常量，赞助者渲染器翻译结果懒加载缓存一次。
+- `HookContext` 数组翻译统一门控一次并改为懒拷贝，无译文时直接返回原数组。
+- Compose 广告 Banner Hook 先检查广告移除开关，关闭时不再每次重组做反射 `getAdEntryView`。
+- `SettingsEntryHooks` 的 `Fragment.onResume` 回调把 `getView` 方法查找提到 Hook 安装期，并去掉每次 resume 的 INFO 日志。
+- `MainActivity` 能力 Chip 行在能力位与判定未变化时跳过重建；`reportTargetInjection` 探测失败警告只记一次。
 
 ### Fixed
 
+- 应用 hook 安装改用 libxposed API 102 的 `PackageLoadedParam.getDefaultClassLoader()`：此前对
+  `getClassLoader` 的反射调用在该接口上不存在，导致应用 hook 总是拖到首次 `Activity.onResume`
+  才重试安装（DexKit 扫描落在启动 UI 线程上）。
+- 修复 `AdRemovalHooks.installAdActivityBlockHook()` 已实现但从未被 `hookAdRemoval()` 调用的问题，广告 SDK 落地页拦截现真正生效。
+- `TranslationRepository.findExactText` 对 `exact.properties` 同样解析 `@string/` 间接引用；数组翻译增加空值保护。
 - `TextView.setText(CharSequence)` 命中翻译后保留原 `Spannable` 样式/超链接，不再被替换成纯 `String`。
 - hook 安装逐项隔离：单个 hook 抛异常不再导致同批其余 hook 全部被跳过，失败的 hook 会在下次调用时重试。
 - 清理未使用参数（`getAdEntryView` 的 `chain`、广告移除链路的 `classLoader` 等）。
@@ -61,6 +80,11 @@
   可能尚不可见，`Class.forName` 失败后虽有「retryable」标记却**没有任何后续重试**（日志里的
   `onPackageReady` 重试其实并不存在）。现于首个 `Activity.onResume`（进程已完全启动）做一次
   one-shot 重试，稳定类名 hook 若因时序失败即可自愈；已装快的 hook 因集合幂等不会重复执行。
+
+### Tests
+
+- 新增 JVM 单元测试（`app/src/test/java/io/github/nicoenhance/`）：`StringTranslationsTest`（引用解析、空白归一化、格式化回退、最长键长）、
+  `TranslationAssetsTest`（词典可加载、译文不含假名、`@string/` 引用无悬空/自引用）、`ModuleStateTest`（心跳新鲜度与能力位判定）。
 
 ### Known issues
 

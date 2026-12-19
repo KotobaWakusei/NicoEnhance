@@ -22,7 +22,7 @@ import android.os.Bundle;
  *       <em>and these features are alive</em>", which is the question a user actually has.</li>
  * </ul>
  *
- * <p>States are derived from those signals by {@link #classify(long, long, int, int)}, never
+ * <p>States are derived from those signals by {@link #classify(long, int, int)}, never
  * guessed by the UI. The UI only renders what this class reports.</p>
  */
 final class ModuleState {
@@ -71,13 +71,12 @@ final class ModuleState {
      * Classify the current module state.
      *
      * @param lastHeartbeatTs epoch millis of the most recent heartbeat, 0 if never seen
-     * @param firstSeenTs     epoch millis of the very first heartbeat, 0 if never seen
      * @param capabilities    bitmask of installed hook families
      * @param reportedCount   number of hook families the target reported (may be less than
      *                         {@link #CAPABILITY_COUNT} when some groups are still retrying)
      * @return one of the {@code VERDICT_*} constants
      */
-    static int classify(long lastHeartbeatTs, long firstSeenTs, int capabilities, int reportedCount) {
+    static int classify(long lastHeartbeatTs, int capabilities, int reportedCount) {
         if (lastHeartbeatTs <= 0L) return VERDICT_UNKNOWN;
 
         long age = System.currentTimeMillis() - lastHeartbeatTs;
@@ -103,31 +102,18 @@ final class ModuleState {
         return VERDICT_STOPPED;
     }
 
-    /** True when the verdict means "the hooks are running right now". */
-    static boolean isRunning(int verdict) {
-        return verdict == VERDICT_HEALTHY || verdict == VERDICT_DEGRADED;
-    }
-
     /**
      * Human-readable capability summary, e.g. "3/5". Returns "0/5" when nothing is known.
      */
     static String capabilitySummary(int capabilities) {
-        int count = 0;
-        for (int i = 0; i < CAPABILITY_COUNT; i++) {
-            if ((capabilities & (1 << i)) != 0) count++;
-        }
-        return count + "/" + CAPABILITY_COUNT;
+        return capabilityCount(capabilities) + "/" + CAPABILITY_COUNT;
     }
 
     /**
      * Number of capability families currently reported as installed.
      */
     static int capabilityCount(int capabilities) {
-        int count = 0;
-        for (int i = 0; i < CAPABILITY_COUNT; i++) {
-            if ((capabilities & (1 << i)) != 0) count++;
-        }
-        return count;
+        return Integer.bitCount(capabilities & CAPABILITY_ALL);
     }
 
     /**
@@ -137,11 +123,10 @@ final class ModuleState {
      */
     static ModuleStateSnapshot fromBundle(Bundle bundle) {
         if (bundle == null) {
-            return new ModuleStateSnapshot(0L, 0L, 0, 0);
+            return new ModuleStateSnapshot(0L, 0, 0);
         }
         return new ModuleStateSnapshot(
                 bundle.getLong(ModuleConstants.KEY_LAST_HEARTBEAT_TS, 0L),
-                bundle.getLong(ModuleConstants.KEY_FIRST_HEARTBEAT_TS, 0L),
                 bundle.getInt(ModuleConstants.KEY_CAPABILITIES, 0),
                 bundle.getInt(ModuleConstants.KEY_REPORTED_HOOK_GROUPS, 0));
     }

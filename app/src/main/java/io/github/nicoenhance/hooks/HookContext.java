@@ -7,7 +7,6 @@ import android.text.SpannableString;
 import android.text.Spanned;
 
 import java.lang.reflect.Executable;
-import java.util.Arrays;
 
 import io.github.libxposed.api.XposedInterface;
 import io.github.nicoenhance.TranslationRepository;
@@ -184,40 +183,57 @@ public interface HookContext {
     }
 
     default String translateText(String source) {
-        return translateText((CharSequence) source);
+        if (source == null || !shouldTranslateRuntimeText()) return null;
+        return repository().translateText(source);
     }
 
     default String[] translateStringArray(Resources res, int id, String[] orig) {
-        String[] r = Arrays.copyOf(orig, orig.length);
-        boolean changed = false;
-        for (int i = 0; i < r.length; i++) {
-            String item = findArrayItem(res, id, i);
-            if (item == null) item = translateText(orig[i]);
-            if (item != null) { r[i] = item; changed = true; }
+        if (orig == null || !shouldTranslateRuntimeText()) return orig;
+        TranslationRepository repo = repository();
+        String[] r = null;
+        for (int i = 0; i < orig.length; i++) {
+            String source = orig[i];
+            String item = repo.findArrayItem(res, id, i);
+            if (item == null && source != null) item = repo.findExactText(source);
+            if (item != null) {
+                if (r == null) r = orig.clone();
+                r[i] = item;
+            }
         }
-        return changed ? r : orig;
+        return r == null ? orig : r;
     }
 
     default CharSequence[] translateCharArray(Resources res, int id, CharSequence[] orig) {
-        CharSequence[] r = Arrays.copyOf(orig, orig.length);
-        boolean changed = false;
-        for (int i = 0; i < r.length; i++) {
-            String item = findArrayItem(res, id, i);
-            if (item == null) item = translateText(orig[i].toString());
-            if (item != null) { r[i] = item; changed = true; }
+        if (orig == null || !shouldTranslateRuntimeText()) return orig;
+        TranslationRepository repo = repository();
+        CharSequence[] r = null;
+        for (int i = 0; i < orig.length; i++) {
+            CharSequence source = orig[i];
+            if (source == null) continue;
+            String item = repo.findArrayItem(res, id, i);
+            if (item == null) item = repo.findExactText(source);
+            if (item != null) {
+                if (r == null) r = orig.clone();
+                r[i] = item;
+            }
         }
-        return changed ? r : orig;
+        return r == null ? orig : r;
     }
 
     default CharSequence[] translateTextArray(CharSequence[] original) {
-        if (original == null) return null;
-        CharSequence[] translated = Arrays.copyOf(original, original.length);
-        boolean changed = false;
-        for (int i = 0; i < translated.length; i++) {
-            String item = translateText(original[i]);
-            if (item != null) { translated[i] = item; changed = true; }
+        if (original == null || !shouldTranslateRuntimeText()) return original;
+        TranslationRepository repo = repository();
+        CharSequence[] translated = null;
+        for (int i = 0; i < original.length; i++) {
+            CharSequence source = original[i];
+            if (source == null) continue;
+            String item = repo.findExactText(source);
+            if (item != null) {
+                if (translated == null) translated = original.clone();
+                translated[i] = item;
+            }
         }
-        return changed ? translated : original;
+        return translated == null ? original : translated;
     }
 
     default String translateResult(String result) {

@@ -14,7 +14,9 @@ import java.io.Closeable;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -40,7 +42,7 @@ public final class ClassNameProvider implements Closeable {
     private final boolean bridgeReady;
 
     private final ConcurrentMap<String, Class<?>> resolved = new ConcurrentHashMap<>();
-    private final ConcurrentMap<String, Throwable> failures = new ConcurrentHashMap<>();
+    private final Set<String> failed = ConcurrentHashMap.newKeySet();
 
     public ClassNameProvider(ClassLoader classLoader) {
         this.classLoader = classLoader;
@@ -92,7 +94,7 @@ public final class ClassNameProvider implements Closeable {
         String cacheKey = fallback != null ? fallback : fingerprintsKey(fingerprints);
         Class<?> hit = resolved.get(cacheKey);
         if (hit != null) return hit;
-        if (failures.containsKey(cacheKey)) return null;
+        if (failed.contains(cacheKey)) return null;
 
         boolean hasFingerprints = fingerprints != null && fingerprints.length > 0;
         if (!hasFingerprints) {
@@ -102,12 +104,12 @@ public final class ClassNameProvider implements Closeable {
                 return byFallback;
             }
             if (fallback != null) Log.w(TAG, "Class not found: " + fallback);
-            failures.put(cacheKey, new ClassNotFoundException(fallback));
+            failed.add(cacheKey);
             return null;
         }
 
         // Run DexKit fingerprint search and the fallback load, then cross-check.
-        List<Class<?>> dexkitHits = findAllViaDexKit(fingerprints);
+        List<Class<?>> dexkitHits = findClassesUsingStrings(fingerprints);
         Class<?> byFallback = loadFallback(fallback);
 
         if (byFallback != null && contains(dexkitHits, byFallback)) {
@@ -131,7 +133,7 @@ public final class ClassNameProvider implements Closeable {
         }
 
         if (fallback != null) Log.w(TAG, "Class not found: " + fallback + " (no DexKit fallback matched)");
-        failures.put(cacheKey, new ClassNotFoundException(fallback));
+        failed.add(cacheKey);
         return null;
     }
 
@@ -139,22 +141,6 @@ public final class ClassNameProvider implements Closeable {
         if (hits.isEmpty()) return false;
         for (Class<?> c : hits) if (c == target) return true;
         return false;
-    }
-
-    private List<Class<?>> findAllViaDexKit(String... fingerprints) {
-        List<Class<?>> out = new ArrayList<>();
-        if (!bridgeReady || fingerprints == null || fingerprints.length == 0) return out;
-        try {
-            FindClass query = FindClass.create()
-                    .matcher(ClassMatcher.create().usingEqStrings(fingerprints));
-            for (ClassData data : bridge.findClass(query)) {
-                Class<?> c = data.getInstance(classLoader);
-                if (c != null && !contains(out, c)) out.add(c);
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "DexKit search failed", t);
-        }
-        return out;
     }
 
     private static String fingerprintsKey(String[] fingerprints) {
@@ -178,14 +164,14 @@ public final class ClassNameProvider implements Closeable {
      * callers can branch on emptiness without an extra null check.
      */
     public List<Class<?>> findClassesUsingStrings(String... strings) {
-        if (!bridgeReady || strings == null || strings.length == 0) return new ArrayList<>();
+        if (!bridgeReady || strings == null || strings.length == 0) return Collections.emptyList();
         List<Class<?>> classes = new ArrayList<>();
         try {
             FindClass query = FindClass.create()
                     .matcher(ClassMatcher.create().usingEqStrings(strings));
             for (ClassData data : bridge.findClass(query)) {
                 Class<?> c = data.getInstance(classLoader);
-                if (c != null && !classes.contains(c)) classes.add(c);
+                if (c != null && !contains(classes, c)) classes.add(c);
             }
         } catch (Throwable t) {
             Log.w(TAG, "DexKit class search failed", t);
@@ -197,7 +183,7 @@ public final class ClassNameProvider implements Closeable {
      * DexKit-wide search for methods whose body contains every listed string.
      */
     public List<Method> findMethodsUsingStrings(String... strings) {
-        if (!bridgeReady || strings == null || strings.length == 0) return new ArrayList<>();
+        if (!bridgeReady || strings == null || strings.length == 0) return Collections.emptyList();
         List<Method> methods = new ArrayList<>();
         try {
             FindMethod query = FindMethod.create()
@@ -219,7 +205,7 @@ public final class ClassNameProvider implements Closeable {
     @Override
     public void close() {
         resolved.clear();
-        failures.clear();
+        failed.clear();
         if (bridge != null) {
             try {
                 bridge.close();

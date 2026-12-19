@@ -101,6 +101,9 @@ final class CommonHooks {
      * and hint.
      */
     static void translateView(HookContext ctx, View view) {
+        // Single gate per view: when translation is off, skip the three dictionary lookups
+        // (content description, text, hint) instead of paying them per field.
+        if (!ctx.shouldTranslateRuntimeText()) return;
         String cd = ctx.findExactText(view.getContentDescription());
         if (cd != null) view.setContentDescription(cd);
         if (view instanceof TextView) {
@@ -118,6 +121,7 @@ final class CommonHooks {
      * re-translate already-visible text.
      */
     static void translateViewTree(HookContext ctx, View view) {
+        if (view == null || !ctx.shouldTranslateRuntimeText()) return;
         translateViewTree(ctx, view, 0);
     }
 

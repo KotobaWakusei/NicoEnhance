@@ -28,6 +28,7 @@ public class TranslationRepository {
 
     private static final Map<Integer, String> stringCache = new ConcurrentHashMap<>();
     private static final Map<Integer, String> pluralCache = new ConcurrentHashMap<>();
+    private static final Map<Integer, String> arrayPrefixCache = new ConcurrentHashMap<>();
     private static final Map<String, String> exactCache = new ConcurrentHashMap<>();
 
     private static final int EXACT_CACHE_LIMIT = 2048;
@@ -80,9 +81,10 @@ public class TranslationRepository {
     }
 
     public String findString(Resources res, int id) {
+        // Values are never null (a miss is stored as ""), so a null get() means "not cached".
+        // The old get()+containsKey() pair paid two map lookups on every uncached id.
         String cached = stringCache.get(id);
-        if (cached != null) return cached.length() == 0 ? null : cached;
-        if (stringCache.containsKey(id)) return null;
+        if (cached != null) return cached.isEmpty() ? null : cached;
         String result = lookupString(res, id);
         stringCache.put(id, result == null ? "" : result);
         return result;
@@ -102,8 +104,7 @@ public class TranslationRepository {
 
     public String findQuantityString(Resources res, int id) {
         String cached = pluralCache.get(id);
-        if (cached != null) return cached.length() == 0 ? null : cached;
-        if (pluralCache.containsKey(id)) return null;
+        if (cached != null) return cached.isEmpty() ? null : cached;
         String result;
         try {
             if (!TARGET_PACKAGE.equals(res.getResourcePackageName(id))) result = null;
@@ -122,38 +123,70 @@ public class TranslationRepository {
     }
 
     public String findArrayItem(Resources res, int id, int index) {
+        // Arrays are translated item by item, so resolve the id -> "array.<name>." prefix once
+        // instead of asking Resources for package/type/entry name on every element.
+        String prefix = arrayPrefixCache.get(id);
+        if (prefix == null) {
+            prefix = lookupArrayPrefix(res, id);
+            arrayPrefixCache.put(id, prefix);
+        }
+        return prefix.isEmpty() ? null : strings.resolve(prefix + index);
+    }
+
+    private String lookupArrayPrefix(Resources res, int id) {
         try {
-            if (!TARGET_PACKAGE.equals(res.getResourcePackageName(id))) return null;
+            if (!TARGET_PACKAGE.equals(res.getResourcePackageName(id))) return "";
             String type = res.getResourceTypeName(id);
-            if (!ARRAY_TYPE.equals(type) && !STRING_ARRAY_TYPE.equals(type)) return null;
-            return strings.resolve("array." + res.getResourceEntryName(id) + "." + index);
+            if (!ARRAY_TYPE.equals(type) && !STRING_ARRAY_TYPE.equals(type)) return "";
+            return "array." + res.getResourceEntryName(id) + ".";
         } catch (Throwable t) {
             Log.w(TAG, "findArrayItem error", t);
-            return null;
+            return "";
         }
     }
 
     public String findExactText(CharSequence source) {
         if (source == null) return null;
         String text = source.toString();
-        String exactHit = exact.get(text);
-        // Multi-line resources differ only in whitespace between app and dictionary; retry with
-        // a whitespace-collapsed lookup.
-        if (exactHit == null) exactHit = exact.getNormalized(text);
-        // An empty dictionary value means "no translation"; treating it as a hit would blank
-        // the view.
-        if (exactHit != null && !exactHit.isEmpty()) return exactHit;
         boolean cacheable = text.length() <= CACHEABLE_TEXT_MAX;
+        // Cache first: both hits and misses are memoised (misses as ""), so repeated UI text
+        // skips the dictionary and whitespace-normalised lookups entirely.
         if (cacheable) {
             String cached = exactCache.get(text);
-            if (cached != null) return cached.length() == 0 ? null : cached;
-            if (exactCache.containsKey(text)) return null;
+            if (cached != null) return cached.isEmpty() ? null : cached;
         }
         // Whole-string translations only. Word/phrase substitution was removed because it
         // rewrote arbitrary text (user comments, titles, descriptions) into mixed
         // Japanese/Chinese soup; anything without an exact full-string entry is left as-is.
-        if (cacheable) putBounded(exactCache, text, "");
-        return null;
+        String hit = null;
+        // Fast reject for large payloads (WebView HTML, long descriptions): if even collapsing
+        // every whitespace char cannot shrink the text down to the longest dictionary key,
+        // skip hashing/allocating through the dictionary maps entirely.
+        if (text.length() <= exact.maxKeyLength()
+                || canShrinkTo(text, exact.maxKeyLength())) {
+            hit = exact.resolve(text);
+            // Multi-line resources differ only in whitespace between app and dictionary; retry
+            // with a whitespace-collapsed lookup. Empty values resolve to null so a miss never
+            // blanks the view.
+            if (hit == null) hit = exact.resolveNormalized(text);
+        }
+        if (cacheable) putBounded(exactCache, text, hit == null ? "" : hit);
+        return hit;
+    }
+
+    /**
+     * True when collapsing whitespace could shrink {@code text} to at most {@code maxLength}
+     * chars. Collapsing removes at most one char per whitespace character, so this only scans
+     * until enough whitespace has been seen; it never allocates.
+     */
+    private static boolean canShrinkTo(String text, int maxLength) {
+        int needed = text.length() - maxLength;
+        if (needed <= 0) return true;
+        int whitespace = 0;
+        for (int i = 0, n = text.length(); i < n && whitespace < needed; i++) {
+            if (StringTranslations.isCollapsibleWhitespace(text.charAt(i))) whitespace++;
+        }
+        return whitespace >= needed;
     }
 
     public String translateText(String source) {

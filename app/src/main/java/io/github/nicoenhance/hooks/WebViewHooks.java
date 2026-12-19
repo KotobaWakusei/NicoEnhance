@@ -76,38 +76,51 @@ public final class WebViewHooks {
 
     // ── local asset replacement ────────────────────────────────────────────
 
+    private static final String COPYRIGHT_HTML = "<!DOCTYPE html>"
+            + "<html><head>"
+            + "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />"
+            + "<meta http-equiv=\"Content-Script-Type\" content=\"text/javascript\" />"
+            + "<title>niconico | 版权信息</title>"
+            + "<link rel=\"stylesheet\" href=\"style.css\" type=\"text/css\" />"
+            + "<meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0\" />"
+            + "</head><body><div id=\"content\">"
+            + "<span style=\"color:#0099ff; font-size:18px\"><strong>版权信息</strong></span>"
+            + "<div class=\"contentBlock\"><p>niconico (niconico 动画 / niconico 直播)</p>"
+            + "<p>(C) DWANGO Co., Ltd.</p></div>"
+            + "</div></body></html>";
+
+    /** Built lazily once: the translated supporter renderer HTML never changes for the process. */
+    private volatile String supporterRendererHtml;
+
     private boolean loadTranslatedLocalAsset(WebView webView, String url) {
-        ctx.refreshConfig(webView.getContext());
+        // Check the URL before touching the config provider: this hook runs for every
+        // WebView.loadUrl in the app, and previously each one cost a ContentResolver round-trip
+        // even though only two local asset URLs are ever rewritten.
+        boolean copyright = COPYRIGHT_ASSET_URL.equals(url);
+        boolean supporter = !copyright && SUPPORTER_RENDERER_ASSET_URL.equals(url);
+        if (!copyright && !supporter) return false;
+        ctx.refreshConfigThrottled(webView.getContext());
         if (!ctx.shouldTranslateWebContent()) return false;
-        if (COPYRIGHT_ASSET_URL.equals(url)) {
-            String html = "<!DOCTYPE html>"
-                    + "<html><head>"
-                    + "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />"
-                    + "<meta http-equiv=\"Content-Script-Type\" content=\"text/javascript\" />"
-                    + "<title>niconico | 版权信息</title>"
-                    + "<link rel=\"stylesheet\" href=\"style.css\" type=\"text/css\" />"
-                    + "<meta name=\"viewport\" content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0\" />"
-                    + "</head><body><div id=\"content\">"
-                    + "<span style=\"color:#0099ff; font-size:18px\"><strong>版权信息</strong></span>"
-                    + "<div class=\"contentBlock\"><p>niconico (niconico 动画 / niconico 直播)</p>"
-                    + "<p>(C) DWANGO Co., Ltd.</p></div>"
-                    + "</div></body></html>";
-            webView.loadDataWithBaseURL(COPYRIGHT_BASE_URL, html, "text/html", "UTF-8", null);
+        if (copyright) {
+            webView.loadDataWithBaseURL(COPYRIGHT_BASE_URL, COPYRIGHT_HTML, "text/html", "UTF-8", null);
             return true;
         }
-        if (SUPPORTER_RENDERER_ASSET_URL.equals(url)) return loadTranslatedSupporterRenderer(webView);
-        return false;
+        return loadTranslatedSupporterRenderer(webView);
     }
 
     private boolean loadTranslatedSupporterRenderer(WebView webView) {
         try {
-            String script = translateSupporterRendererScript(readTargetAsset(webView, SUPPORTER_RENDERER_SCRIPT_ASSET));
-            String html = "<!DOCTYPE html>"
-                    + "<html><head>"
-                    + "<link rel=\"stylesheet\" href=\"./index.css\">"
-                    + "</head><body><div id=\"app\" width=\"1280\" height=\"720\"></div>"
-                    + "<script>" + script.replace("</script", "<\\/script") + "</script>"
-                    + "</body></html>";
+            String html = supporterRendererHtml;
+            if (html == null) {
+                String script = translateSupporterRendererScript(readTargetAsset(webView, SUPPORTER_RENDERER_SCRIPT_ASSET));
+                html = "<!DOCTYPE html>"
+                        + "<html><head>"
+                        + "<link rel=\"stylesheet\" href=\"./index.css\">"
+                        + "</head><body><div id=\"app\" width=\"1280\" height=\"720\"></div>"
+                        + "<script>" + script.replace("</script", "<\\/script") + "</script>"
+                        + "</body></html>";
+                supporterRendererHtml = html;
+            }
             webView.loadDataWithBaseURL(SUPPORTER_RENDERER_BASE_URL, html, "text/html", "UTF-8", null);
             return true;
         } catch (Throwable t) {

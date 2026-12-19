@@ -12,6 +12,8 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 import io.github.libxposed.api.XposedInterface;
 import io.github.nicoenhance.ClassNameProvider;
@@ -30,9 +32,8 @@ public final class AdRemovalHooks {
      * Package-name prefixes for third-party ad SDKs that niconico bundles. Any
      * {@link Intent} resolved against a class inside these packages is a pure-play ad landing
      * and is suppressed before niconico even starts the target Activity.
-     * Ad SDKs that bundle their own Activity hosts are matched by {@code startsWith}; SDKs
-     * delivered as plain UIs in a different package can be added here at runtime by appending
-     * a list edit in {@link #installAdActivityBlockHook()}.
+     * Ad SDKs that bundle their own Activity hosts are matched by {@code startsWith}; a new
+     * SDK only needs to be appended to this list.
      */
     private static final String[] AD_SDK_PACKAGE_PREFIXES = new String[]{
             "com.bytedance.sdk.openadsdk.", "com.pangle.", "com.bykv.",
@@ -54,7 +55,19 @@ public final class AdRemovalHooks {
      * "install at most once" semantics are unchanged, and the flag can no longer be observed
      * half-initialised across classes.</p>
      */
-    private boolean adActivityBlockHookInstalled;
+    private volatile boolean adActivityBlockHookInstalled;
+
+    private static final Method[] EMPTY_METHODS = new Method[0];
+    private static final Field[] EMPTY_FIELDS = new Field[0];
+
+    /**
+     * Reflective lookups cached per concrete class. The Compose ad banner is recomposed many
+     * times per second, and {@code getAdEntryView()} / {@code stopAdEntry()} used to run
+     * {@code Class.getMethods()} / {@code getMethod()} on every call.
+     */
+    private final ConcurrentMap<Class<?>, Method[]> adEntryViewMethods = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Class<?>, Method[]> stopMethods = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Class<?>, Field[]> skipListenerFields = new ConcurrentHashMap<>();
 
     private final HookContext ctx;
 
@@ -73,10 +86,16 @@ public final class AdRemovalHooks {
         count += hookInAppAdController(provider);
         count += hookInAppAdViewClass(provider, "jp.nicovideo.android.ui.inappad.InAppAdMobView");
         count += hookInAppAdViewClass(provider, "jp.nicovideo.android.ui.inappad.InAppAdGenerationView");
-        count += hookComposeAdBanner(provider);
+        count += hookKnownComposeAdBanner(provider);
         count += hookPlayerVideoAdView(provider);
-        if (count > 0) {
-            ctx.log(android.util.Log.INFO, HookContext.TAG, "Ad removal hooks installed: " + count);
+        // The Activity-level catch-all was written but never wired into hookAdRemoval(), so
+        // ad-SDK landing activities were not actually being blocked. Install it here, but do
+        // not count it towards the return value: the group must stay retryable when every
+        // version-specific hook missed (the catch-all alone cannot hide in-page ad views).
+        boolean activityBlockInstalled = installAdActivityBlockHook();
+        int total = count + (activityBlockInstalled ? 1 : 0);
+        if (total > 0) {
+            ctx.log(android.util.Log.INFO, HookContext.TAG, "Ad removal hooks installed: " + total);
         } else {
             ctx.log(android.util.Log.WARN, HookContext.TAG, "No ad removal hooks were installed");
         }
@@ -238,10 +257,6 @@ public final class AdRemovalHooks {
 
     // ── Compose ad banner ──────────────────────────────────────────────────
 
-    private int hookComposeAdBanner(ClassNameProvider provider) {
-        return hookKnownComposeAdBanner(provider);
-    }
-
     private int hookKnownComposeAdBanner(ClassNameProvider provider) {
         Class<?> containerClass = provider.get("qk.c", "AdBannerContainer");
         if (containerClass == null) return 0;
@@ -272,8 +287,10 @@ public final class AdRemovalHooks {
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         Object adEntry = chain.getArgs().isEmpty() ? null : chain.getArg(0);
+                        // Check the switch first: getAdEntryView() invokes a reflective method on
+                        // every recomposition, which is pure waste when ad removal is off.
+                        if (!shouldRemoveAds(adEntry)) return chain.proceed();
                         View adView = getAdEntryView(adEntry);
-                        if (!shouldRemoveAds(adView != null ? adView : adEntry)) return chain.proceed();
                         hideAdView(adView);
                         stopAdEntry(adEntry);
                         return null;
@@ -307,13 +324,14 @@ public final class AdRemovalHooks {
 
     private int hookPlayerVideoAdMethod(Method method) {
         method.setAccessible(true);
+        final boolean skip = "n".equals(method.getName());
         try {
             ctx.hook(method)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
                         if (!shouldRemoveAds(chain.getThisObject())) return chain.proceed();
                         hideAdView(chain.getThisObject());
-                        if ("n".equals(method.getName())) invokePlayerVideoAdSkip(chain.getThisObject());
+                        if (skip) invokePlayerVideoAdSkip(chain.getThisObject());
                         return null;
                     });
             return 1;
@@ -332,31 +350,34 @@ public final class AdRemovalHooks {
      * but the visible ads from ByteDance / Fluct / Five / PubMatic / InMobi / Google Ads
      * are routed through these SDK Activity hosts and are blocked here.
      */
-    public void installAdActivityBlockHook() {
-        if (adActivityBlockHookInstalled) return;
+    public boolean installAdActivityBlockHook() {
+        if (adActivityBlockHookInstalled) return true;
         synchronized (this) {
-            if (adActivityBlockHookInstalled) return;
+            if (adActivityBlockHookInstalled) return true;
             try {
                 Method m = android.app.Activity.class.getDeclaredMethod("startActivity", Intent.class);
                 m.setAccessible(true);
                 ctx.hook(m).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                         .intercept(chain -> {
                             Intent intent = (Intent) chain.getArg(0);
-                            if (intent == null) return chain.proceed();
+                            if (intent == null || !isAdSdkTarget(intent)) return chain.proceed();
+                            // Config is only consulted for the rare ad-SDK intents, and that
+                            // read is throttled so this global startActivity hook stays cheap.
                             android.app.Activity active = ctx.currentActivity();
                             if (active != null) {
-                                ctx.refreshConfig(active);
+                                ctx.refreshConfigThrottled(active);
                             } else {
                                 ctx.ensureConfigLoaded();
                             }
                             if (!ctx.isAdRemovalEnabled()) return chain.proceed();
-                            if (!isAdSdkTarget(intent)) return chain.proceed();
                             return null;
                         });
                 adActivityBlockHookInstalled = true;
                 ctx.log(android.util.Log.INFO, HookContext.TAG, "Ad-SDK Activity start hook installed");
+                return true;
             } catch (Throwable t) {
                 ctx.log(android.util.Log.WARN, HookContext.TAG, "Failed to install ad-SDK Activity start hook", t);
+                return false;
             }
         }
     }
@@ -420,17 +441,17 @@ public final class AdRemovalHooks {
 
     private View getAdEntryView(Object adEntry) {
         if (adEntry == null) return null;
-        Class<?> cls = adEntry.getClass();
         Context ctx = extractContext(adEntry);
         if (ctx == null) ctx = this.ctx.currentActivity();
-        for (Method m : cls.getMethods()) {
-            if (!"b".equals(m.getName())) continue;
+        Method[] candidates = adEntryViewMethods.computeIfAbsent(
+                adEntry.getClass(), AdRemovalHooks::findAdEntryViewMethods);
+        for (Method m : candidates) {
             Class<?>[] pts = m.getParameterTypes();
             Object result;
             try {
                 if (pts.length == 0) {
                     result = m.invoke(adEntry);
-                } else if (pts.length >= 1 && Context.class.isAssignableFrom(pts[pts.length - 1]) && ctx != null) {
+                } else if (ctx != null) {
                     Object[] args = new Object[pts.length];
                     args[args.length - 1] = ctx;
                     for (int i = 0; i < args.length - 1; i++) args[i] = adEntry;
@@ -447,12 +468,36 @@ public final class AdRemovalHooks {
         return null;
     }
 
+    /** Public {@code b(...)} methods: either no-arg or taking a trailing {@link Context}. */
+    private static Method[] findAdEntryViewMethods(Class<?> cls) {
+        List<Method> out = new ArrayList<>();
+        for (Method m : cls.getMethods()) {
+            if (!"b".equals(m.getName())) continue;
+            Class<?>[] pts = m.getParameterTypes();
+            if (pts.length == 0 || Context.class.isAssignableFrom(pts[pts.length - 1])) {
+                out.add(m);
+            }
+        }
+        return out.isEmpty() ? EMPTY_METHODS : out.toArray(new Method[0]);
+    }
+
     private void stopAdEntry(Object adEntry) {
         if (adEntry == null) return;
         try {
-            adEntry.getClass().getMethod("h").invoke(adEntry);
+            Method[] cached = stopMethods.computeIfAbsent(
+                    adEntry.getClass(), AdRemovalHooks::findStopMethod);
+            if (cached.length == 0) return;
+            cached[0].invoke(adEntry);
         } catch (Throwable t) {
             ctx.debugLog("stopAdEntry failed", t);
+        }
+    }
+
+    private static Method[] findStopMethod(Class<?> cls) {
+        try {
+            return new Method[]{cls.getMethod("h")};
+        } catch (NoSuchMethodException e) {
+            return EMPTY_METHODS;
         }
     }
 
@@ -472,22 +517,34 @@ public final class AdRemovalHooks {
     }
 
     private void invokePlayerVideoAdSkip(Object playerAdView) {
-        Class<?> cur = playerAdView.getClass();
+        Field[] fields = skipListenerFields.computeIfAbsent(
+                playerAdView.getClass(), AdRemovalHooks::findSkipListenerFields);
+        for (Field f : fields) {
+            try {
+                f.setAccessible(true);
+                Object listener = f.get(playerAdView);
+                if (listener == null) continue;
+                f.getType().getMethod("a").invoke(listener);
+                return;
+            } catch (Throwable t) {
+                ctx.debugLog("invokePlayerVideoAdSkip failed", t);
+            }
+        }
+    }
+
+    /** Declared fields of {@code PlayerVideoAdvertisementView$*} listener types, superclasses included. */
+    private static Field[] findSkipListenerFields(Class<?> cls) {
+        List<Field> out = new ArrayList<>();
+        Class<?> cur = cls;
         while (cur != null) {
             for (Field f : cur.getDeclaredFields()) {
-                Class<?> ft = f.getType();
-                if (!ft.getName().startsWith("jp.nicovideo.android.ui.player.panel.PlayerVideoAdvertisementView$")) continue;
-                try {
-                    f.setAccessible(true);
-                    Object listener = f.get(playerAdView);
-                    if (listener == null) continue;
-                    ft.getMethod("a").invoke(listener);
-                    return;
-                } catch (Throwable t) {
-                    ctx.debugLog("invokePlayerVideoAdSkip failed", t);
+                if (f.getType().getName().startsWith(
+                        "jp.nicovideo.android.ui.player.panel.PlayerVideoAdvertisementView$")) {
+                    out.add(f);
                 }
             }
             cur = cur.getSuperclass();
         }
+        return out.isEmpty() ? EMPTY_FIELDS : out.toArray(new Field[0]);
     }
 }

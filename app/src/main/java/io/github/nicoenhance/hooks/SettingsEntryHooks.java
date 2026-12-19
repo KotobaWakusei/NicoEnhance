@@ -18,7 +18,6 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import io.github.libxposed.api.XposedInterface;
-import io.github.nicoenhance.ClassNameProvider;
 
 /**
  * Hook family that injects the module's own entry into niconico's settings screen.
@@ -49,8 +48,8 @@ public final class SettingsEntryHooks {
         this.settingsUi = settingsUi;
     }
 
-    public boolean hookNicoSettingsEntry(ClassLoader classLoader, ClassNameProvider provider) {
-        Class<?> fragmentClass = findSettingFragmentClass(classLoader, provider);
+    public boolean hookNicoSettingsEntry(ClassLoader classLoader) {
+        Class<?> fragmentClass = findSettingFragmentClass(classLoader);
         if (fragmentClass == null) {
             ctx.log(Log.WARN, HookContext.TAG, "SettingFragment not found; settings entry will be retried");
             throw new IllegalStateException("SettingFragment not found");
@@ -86,7 +85,9 @@ public final class SettingsEntryHooks {
         // from Fragment.onResume as a second independent attachment point.
         try {
             Method onResume = fragmentClass.getMethod("onResume");
+            Method getView = fragmentClass.getMethod("getView");
             onResume.setAccessible(true);
+            getView.setAccessible(true);
             ctx.hook(onResume)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                     .intercept(chain -> {
@@ -94,14 +95,12 @@ public final class SettingsEntryHooks {
                         Object fragment = chain.getThisObject();
                         if (fragmentClass.isInstance(fragment)) {
                             try {
-                                Method getView = fragmentClass.getMethod("getView");
                                 Object view = getView.invoke(fragment);
                                 if (view instanceof View) {
                                     attachComposeSettingsEntry((View) view);
-                                    ctx.log(Log.INFO, HookContext.TAG, "Settings entry retried from Fragment.onResume");
                                 }
                             } catch (Throwable t) {
-                                ctx.log(Log.WARN, HookContext.TAG, "Settings entry onResume retry failed", t);
+                                ctx.debugLog("Settings entry onResume retry failed", t);
                             }
                         }
                         return result;
@@ -161,20 +160,17 @@ public final class SettingsEntryHooks {
         }
     }
 
-    private Class<?> findSettingFragmentClass(ClassLoader classLoader, ClassNameProvider provider) {
+    private Class<?> findSettingFragmentClass(ClassLoader classLoader) {
         // The fully-qualified name is stable across niconico 9.x, so load it directly instead of
         // running a DexKit search. The old 設定/アカウント/ヘルプ fingerprints no longer exist in
         // 9.14.0 and always fell through to this same name anyway.
-        Class<?> resolved = provider.get(SETTINGS_FRAGMENT_CLASS);
-        if (resolved == null) {
-            try {
-                resolved = Class.forName(SETTINGS_FRAGMENT_CLASS, false, classLoader);
-            } catch (Throwable ignored) {
-                return null;
-            }
+        try {
+            Class<?> resolved = Class.forName(SETTINGS_FRAGMENT_CLASS, false, classLoader);
+            return isFragmentSubclass(resolved) && findDeclaredOnCreateView(resolved) != null
+                    ? resolved : null;
+        } catch (Throwable ignored) {
+            return null;
         }
-        return isFragmentSubclass(resolved) && findDeclaredOnCreateView(resolved) != null
-                ? resolved : null;
     }
 
     private boolean isFragmentSubclass(Class<?> c) {
