@@ -120,5 +120,5 @@
 
 [Unreleased]: https://github.com/KotobaWakusei/NicoEnhance/compare/v1.0.25...HEAD
 [1.0.25]: https://github.com/KotobaWakusei/NicoEnhance/releases/tag/v1.0.25
-[1.0.24]: https://github.com/KotobaWakusei/NicoEnhance/releases/tag/v1.0.24
+[1.0.24]: https://github.com/KotobaWakusei/NicoEnhance/commit/f032801c6db8e54a652aca1b5793a63e2e470732
 [1.0.3]: https://github.com/KotobaWakusei/NicoEnhance/commit/278d8396e4760fc2cddeffc8d7d3e079d4a1e397
