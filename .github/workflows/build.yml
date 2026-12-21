@@ -14,7 +14,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: nicoenhance-release-${{ github.ref }}
@@ -37,8 +37,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: 8.9
-          validate-wrappers: false
+          gradle-version: 8.13
 
       - name: Audit translation dictionaries
         run: python3 scripts/audit_translations.py
@@ -51,6 +50,8 @@ jobs:
   build:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       KS_STORE_PASSWORD: ${{ secrets.KS_STORE_PASSWORD }}
       KS_KEY_ALIAS: ${{ secrets.KS_KEY_ALIAS }}
@@ -98,8 +99,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: 8.9
-          validate-wrappers: false
+          gradle-version: 8.13
 
       - name: Grant execute permission
         run: chmod +x gradlew
@@ -232,17 +232,27 @@ jobs:
             --generate-notes \
             --latest
 
-      - name: Remove previous releases
+      - name: Prune old releases (keep the latest 3, remove their tags too)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          repo="${{ github.repository }}"
           current_tag="v${{ steps.version.outputs.version_name }}"
-          gh release list --repo "${{ github.repository }}" --limit 100 --json tagName --jq '.[].tagName' |
-          while IFS= read -r tag; do
+          keep=3
+          mapfile -t tags < <(gh release list --repo "$repo" --limit 100 --json tagName --jq '.[].tagName')
+          kept=0
+          for tag in "${tags[@]}"; do
             [[ -z "$tag" ]] && continue
-            [[ "$tag" == "$current_tag" ]] && continue
-            echo "Deleting old release: $tag"
-            gh release delete "$tag" --repo "${{ github.repository }}" --yes
+            if [[ "$tag" == "$current_tag" ]]; then
+              kept=$((kept + 1))
+              continue
+            fi
+            if (( kept < keep )); then
+              kept=$((kept + 1))
+              continue
+            fi
+            echo "Deleting old release and tag: $tag"
+            gh release delete "$tag" --repo "$repo" --yes --cleanup-tag
           done
 
