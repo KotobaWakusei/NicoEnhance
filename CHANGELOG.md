@@ -5,6 +5,20 @@
 
 ## [Unreleased]
 
+## [1.0.25] - 2026-12-21
+
+### Changed
+
+- 仓库整理：修正 README / CONTRIBUTING / CHANGELOG 过期信息（补充框架要求、免责声明与构建/测试说明）；
+  `module.prop` 的 `minApiVersion` 与 `xposedminversion` 统一为 102；移除作用域中的模块自身包名；
+  关闭 `allowBackup`；移除未使用的 viewBinding 与 jitpack/xposed 仓库；升级 AGP 8.13.2 与 Gradle 8.13 并补全 wrapper 校验和；
+  Lint 恢复 `abortOnError=true`；CI 最小权限化（顶层 `contents: read`，仅发布 job 可写）、保留最近 3 个 Release 并清理旧 tag。
+
+## [1.0.24] - 2026-12-19
+
+> 说明：v1.0.4–v1.0.23（2026-10-09 至 2026-12-16）由 CI 自动发布，其说明见 GitHub Releases；
+> 以下条目为自 v1.0.3 以来累计的变更，随 v1.0.24 发布。
+
 ### Added
 
 - 适配 niconico 9.14.0 混淆类名漂移：广告工厂 `sl.i` → `bm.i`、广告控制器 `tf.l` → `xf.l`、
@@ -97,12 +111,14 @@
   `PlayerVideoAdvertisementView`/`NicoSession`）9.20 仍全部存在，故设置入口、广告 View 隐藏、
   会员解锁（NicoSession 路径）仍应可用。**重新锚定需真机验证，当前未做。**
 
-## [1.0.3] - 2026-07
+## [1.0.3] - 2026-10-09
 
 ### Changed
 
 - 适配 niconico 9.9.0 混淆类名漂移，重构 `ClassNameProvider` 解析策略。
 - 更新翻译资源（2267+ 字符串 / 1566+ 精确文本 / 219+ 短语）。
 
-[Unreleased]: https://github.com/KotobaWakusei/NicoEnhance/compare/v1.0.3...HEAD
-[1.0.3]: https://github.com/KotobaWakusei/NicoEnhance/releases/tag/NicoEnhance
+[Unreleased]: https://github.com/KotobaWakusei/NicoEnhance/compare/v1.0.25...HEAD
+[1.0.25]: https://github.com/KotobaWakusei/NicoEnhance/releases/tag/v1.0.25
+[1.0.24]: https://github.com/KotobaWakusei/NicoEnhance/releases/tag/v1.0.24
+[1.0.3]: https://github.com/KotobaWakusei/NicoEnhance/commit/278d8396e4760fc2cddeffc8d7d3e079d4a1e397

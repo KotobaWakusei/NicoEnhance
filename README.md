@@ -22,7 +22,7 @@
 | 项 | 要求 |
 | --- | --- |
 | Android | 10 (API 29) 或更高 |
-| LSPosed | v1.9+ / v2.x |
+| 框架 | 支持现代 libxposed API 102 的框架：LSPosed 2.x / JingMatrix 分支 / Vector 等（旧版 LSPosed 1.9.x 仅支持传统 Xposed API，不适用） |
 | 设备 | 已 Root（KernelSU / Magisk / APatch） |
 
 ## 安装
@@ -39,17 +39,19 @@
 ## 构建
 
 ```bash
-./gradlew assembleDebug      # 调试包
-./gradlew assembleRelease    # 发布包（需签名环境变量）
+./gradlew test               # JVM 单元测试
+./gradlew assembleDebug      # 调试包（不需要 keystore）
+./gradlew assembleRelease    # 发布包（有 keystore 用发布签名，否则退回 debug 签名）
 ```
 
-构建产物位于 `app/build/outputs/apk/`。签名信息通过环境变量注入：
+构建产物位于 `app/build/outputs/apk/`。发布签名通过环境变量注入：
 
 | 环境变量 | 说明 |
 | --- | --- |
 | `KS_STORE_PASSWORD` | keystore 密码 |
 | `KS_KEY_ALIAS` | 密钥别名 |
 | `KS_KEY_PASSWORD` | 密钥密码 |
+| `KS_KEYSTORE_BASE64` | 仅 CI：base64 编码的 `nicoenhance.jks` 内容 |
 
 ## 目录结构
 
@@ -58,6 +60,8 @@ app/src/main/
 ├── assets/translations/zh-CN/   # 翻译资源（strings 资源键 / exact 整句）
 ├── java/io/github/nicoenhance/  # 模块源码
 └── resources/META-INF/xposed/   # LSPosed 模块元数据
+app/src/test/                    # JVM 单元测试（翻译词典 / 模块状态判定）
+scripts/                         # 词典审计等辅助脚本
 ```
 
 ## 致谢
@@ -68,6 +72,12 @@ app/src/main/
 ## 贡献
 
 欢迎提交 Issue 与 PR，请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+
+## 免责声明
+
+- 本项目为个人学习与技术研究项目，与株式会社ドワンゴ（DWANGO）及 niconico 官方**无任何关联**，也未获其授权。
+- 「高级会员解锁」等功能可能违反 niconico 服务条款，请在遵守当地法律与平台条款的前提下自行评估使用，风险自负。
+- 请支持正版服务；若官方要求，本项目将移除相关功能。
 
 ## License
 

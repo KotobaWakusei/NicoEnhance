@@ -12,7 +12,7 @@
     </queries>
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
@@ -23,6 +23,8 @@
         <meta-data android:name="xposedminversion" android:value="102" />
         <meta-data android:name="xposedscope" android:resource="@array/xposedscope" />
 
+        <!-- Exported so the target app process can call it; ConfigProvider.call() enforces a
+             UID-based caller check (module's own UID or jp.nicovideo.android only). -->
         <provider
             android:name=".ConfigProvider"
             android:authorities="io.github.kotobawakusei.nicoenhance.config"
