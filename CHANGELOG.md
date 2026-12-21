@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+## [1.0.26] - 2026-12-21
+
+### Fixed
+
+- 用 Gradle 8.13 重新生成 `gradlew` / `gradlew.bat` / `gradle-wrapper.jar`，JAR 的 SHA-256 与官方校验值一致，
+  修复 CI 开启 `validate-wrappers` 后的 Wrapper JAR 校验失败。
+- 修正 CHANGELOG 中 v1.0.24 的失效 Release 链接（改为对应提交链接）。
+
 ## [1.0.25] - 2026-12-21
 
 ### Changed
@@ -118,7 +126,8 @@
 - 适配 niconico 9.9.0 混淆类名漂移，重构 `ClassNameProvider` 解析策略。
 - 更新翻译资源（2267+ 字符串 / 1566+ 精确文本 / 219+ 短语）。
 
-[Unreleased]: https://github.com/KotobaWakusei/NicoEnhance/compare/v1.0.25...HEAD
+[Unreleased]: https://github.com/KotobaWakusei/NicoEnhance/compare/v1.0.26...HEAD
+[1.0.26]: https://github.com/KotobaWakusei/NicoEnhance/releases/tag/v1.0.26
 [1.0.25]: https://github.com/KotobaWakusei/NicoEnhance/releases/tag/v1.0.25
 [1.0.24]: https://github.com/KotobaWakusei/NicoEnhance/commit/f032801c6db8e54a652aca1b5793a63e2e470732
 [1.0.3]: https://github.com/KotobaWakusei/NicoEnhance/commit/278d8396e4760fc2cddeffc8d7d3e079d4a1e397
