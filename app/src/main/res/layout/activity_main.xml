@@ -2,32 +2,32 @@
 <!--
     Main screen.
 
-    Structure is deliberately a plain vertical LinearLayout inside a NestedScrollView:
-    the previous ConstraintLayout version chained fixed-height "spacer" views onto the
-    same anchors as real content, which produced overlapping views and was impossible to
-    reason about on narrow screens. A linear flow cannot overlap, and it reflows on a
-    360dp-wide screen without any per-screen overrides.
-
-    Cards use MaterialCardView (not the plain CardView) because only MaterialCardView
-    actually renders the strokeColor/strokeWidth attributes used here.
+    A plain vertical LinearLayout inside a NestedScrollView: a linear flow can never
+    overlap and reflows cleanly on narrow screens. The root draws the page gradient
+    edge-to-edge (behind the transparent system bars); MainActivity adds the system-bar
+    insets as extra padding on @id/contentRoot.
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md3_background"
+    android:background="@drawable/bg_screen"
+    android:clipToPadding="false"
     android:fillViewport="true"
+    android:overScrollMode="never"
     android:scrollbars="none"
     tools:context=".MainActivity">
 
     <LinearLayout
+        android:id="@+id/contentRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="20dp"
+        android:paddingTop="14dp"
         android:paddingEnd="20dp"
-        android:paddingTop="20dp"
         android:paddingBottom="28dp">
 
         <!-- ============ Header ============ -->
@@ -35,54 +35,57 @@
             android:id="@+id/headerRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <ImageView
                 android:id="@+id/appIcon"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:src="@mipmap/ic_launcher"
-                android:contentDescription="@string/app_name" />
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:contentDescription="@string/app_name"
+                android:src="@mipmap/ic_launcher" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:layout_marginStart="12dp"
+                android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/appTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:letterSpacing="0.01"
                     android:text="@string/app_name"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
                     android:textColor="?attr/colorOnSurface"
-                    android:letterSpacing="0.02" />
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/appSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:letterSpacing="0.02"
                     android:text="@string/header_subtitle"
-                    android:textSize="13sp"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:layout_marginTop="2dp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/appVersionChip"
                 android:layout_width="wrap_content"
-                android:layout_height="26dp"
+                android:layout_height="28dp"
                 android:background="@drawable/bg_version_chip"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
                 android:gravity="center"
-                android:textSize="12sp"
+                android:letterSpacing="0.04"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="11sp"
                 android:textStyle="bold"
-                android:textColor="@color/nico_red" />
+                tools:text="v1.0.27" />
         </LinearLayout>
 
         <!-- ============ Hero ============ -->
@@ -91,49 +94,68 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="@android:color/transparent">
+            app:cardBackgroundColor="@android:color/transparent"
+            app:cardCornerRadius="28dp"
+            app:cardElevation="0dp">
 
-            <LinearLayout
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/hero_bg"
-                android:padding="24dp">
+                android:background="@drawable/hero_bg">
 
-                <TextView
-                    android:id="@+id/heroKicker"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/hero_kicker"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:textAllCaps="true"
-                    android:textColor="@color/nico_white"
-                    android:alpha="0.85"
-                    android:letterSpacing="0.15" />
+                <View
+                    android:layout_width="150dp"
+                    android:layout_height="150dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/hero_decor"
+                    android:importantForAccessibility="no" />
 
-                <TextView
-                    android:id="@+id/heroTitle"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/hero_title"
-                    android:textSize="24sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/nico_white"
-                    android:layout_marginTop="10dp" />
+                    android:orientation="vertical"
+                    android:padding="24dp">
 
-                <TextView
-                    android:id="@+id/heroSummary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/hero_summary"
-                    android:textSize="14sp"
-                    android:textColor="@color/nico_white"
-                    android:alpha="0.9"
-                    android:layout_marginTop="8dp" />
-            </LinearLayout>
+                    <TextView
+                        android:id="@+id/heroKicker"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_hero_badge"
+                        android:letterSpacing="0.06"
+                        android:paddingStart="11dp"
+                        android:paddingTop="5dp"
+                        android:paddingEnd="11dp"
+                        android:paddingBottom="5dp"
+                        android:text="@string/hero_kicker"
+                        android:textColor="@color/nico_white"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/heroTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/hero_title"
+                        android:textColor="@color/nico_white"
+                        android:textSize="26sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/heroSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:alpha="0.9"
+                        android:letterSpacing="0.03"
+                        android:text="@string/hero_summary"
+                        android:textColor="@color/nico_white"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <!-- ============ Module status ============ -->
@@ -147,10 +169,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            app:cardCornerRadius="20dp"
+            app:cardBackgroundColor="@color/status_unknown_container"
+            app:cardCornerRadius="24dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="?attr/colorSurface"
-            app:strokeColor="?attr/colorOutline"
+            app:strokeColor="@color/status_unknown_container"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -159,99 +181,128 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <!-- Verdict line: dot + title + capability badge -->
+                <!-- Verdict header: tinted halo + title + heartbeat -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <View
-                        android:id="@+id/statusDot"
-                        android:layout_width="12dp"
-                        android:layout_height="12dp"
-                        android:background="@drawable/status_dot"
-                        android:contentDescription="@string/status_verdict_unknown" />
+                    <FrameLayout
+                        android:id="@+id/statusHalo"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_circle"
+                        android:backgroundTint="@color/status_unknown_container">
 
-                    <TextView
-                        android:id="@+id/statusText"
+                        <View
+                            android:id="@+id/statusDot"
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/status_dot"
+                            android:contentDescription="@string/status_verdict_unknown" />
+                    </FrameLayout>
+
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
                         android:layout_weight="1"
-                        android:layout_marginStart="10dp"
-                        android:text="@string/status_verdict_unknown"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:textColor="?attr/colorOnSurface"
-                        android:maxLines="2"
-                        android:ellipsize="end" />
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/statusBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_status_badge"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
-                        android:textColor="@android:color/white"
-                        tools:text="3/5" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                    <ProgressBar
-                        android:id="@+id/statusProgress"
-                        style="?android:attr/progressBarStyleSmall"
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:layout_marginStart="8dp"
-                        android:visibility="gone"
-                        android:indeterminateTint="?attr/colorPrimary" />
+                            <TextView
+                                android:id="@+id/statusText"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:maxLines="2"
+                                android:text="@string/status_verdict_unknown"
+                                android:textColor="?attr/colorOnSurface"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <ProgressBar
+                                android:id="@+id/statusProgress"
+                                style="?android:attr/progressBarStyleSmall"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_marginStart="6dp"
+                                android:indeterminateTint="?attr/colorPrimary"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/statusBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:background="@drawable/bg_status_badge"
+                                android:paddingStart="10dp"
+                                android:paddingTop="4dp"
+                                android:paddingEnd="10dp"
+                                android:paddingBottom="4dp"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                android:textColor="@android:color/white"
+                                tools:text="3/5" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/statusHeartbeat"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="@string/status_heartbeat_never"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="12sp"
+                            tools:text="最后心跳：12 秒前" />
+                    </LinearLayout>
                 </LinearLayout>
-
-                <!-- Heartbeat freshness: the whole point of the new state model -->
-                <TextView
-                    android:id="@+id/statusHeartbeat"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/status_heartbeat_never"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    tools:text="最后心跳：12 秒前" />
 
                 <!-- Per-verdict explanation -->
                 <TextView
                     android:id="@+id/statusDetail"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="12dp"
+                    android:lineSpacingExtra="3dp"
                     android:text="@string/status_hint_unknown"
-                    android:textSize="12sp"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:lineSpacingExtra="3dp" />
+                    android:textSize="13sp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="14dp"
+                    android:background="?attr/colorOutlineVariant" />
 
                 <!-- Enabled capabilities reported by the target process -->
                 <TextView
                     android:id="@+id/statusCapabilitiesLabel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="12dp"
+                    android:letterSpacing="0.04"
                     android:text="@string/status_capabilities_label"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/capabilityChips"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    app:singleLine="false"
-                    app:chipSpacingVertical="2dp" />
+                    android:layout_marginTop="4dp"
+                    app:chipSpacingHorizontal="6dp"
+                    app:chipSpacingVertical="4dp"
+                    app:singleLine="false" />
 
                 <!-- Missing capabilities: only visible in the degraded state -->
                 <TextView
@@ -259,68 +310,76 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:letterSpacing="0.04"
                     android:text="@string/status_missing_label"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
                     android:textColor="?attr/colorDegraded"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
                     android:visibility="gone" />
 
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/capabilityMissingChips"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="4dp"
                     android:visibility="gone"
-                    app:singleLine="false"
-                    app:chipSpacingVertical="2dp" />
+                    app:chipSpacingHorizontal="6dp"
+                    app:chipSpacingVertical="4dp"
+                    app:singleLine="false" />
 
                 <LinearLayout
                     android:id="@+id/scopeRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
+                    android:layout_marginTop="10dp"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="14dp">
+                    android:orientation="horizontal">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/status_scope_label"
-                        android:textSize="12sp"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text=" · "
-                        android:textSize="12sp"
-                        android:textColor="?attr/colorOnSurfaceVariant" />
+                        android:text="@string/scope_separator"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/statusScope"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/status_scope_value"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:textColor="?attr/colorPrimary"
+                        android:ellipsize="end"
                         android:maxLines="1"
-                        android:ellipsize="end" />
+                        android:text="@string/status_scope_value"
+                        android:textColor="?attr/colorPrimary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRefreshStatus"
-                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="36dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:minWidth="0dp"
                         android:minHeight="0dp"
                         android:paddingStart="10dp"
                         android:paddingEnd="10dp"
-                        android:paddingTop="4dp"
-                        android:paddingBottom="4dp"
                         android:text="@string/status_refresh_action"
-                        android:textSize="12sp" />
+                        android:textSize="12sp"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_action_refresh"
+                        app:iconGravity="textStart"
+                        app:iconPadding="4dp"
+                        app:iconSize="16dp"
+                        app:iconTint="?attr/colorPrimary" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -331,115 +390,142 @@
             style="@style/NicoEnhance.SectionTitle"
             android:text="@string/stats_section_title" />
 
-        <LinearLayout
-            android:id="@+id/statsRow"
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/statsCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:orientation="horizontal"
-            android:baselineAligned="false">
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="0dp"
+            app:strokeColor="?attr/colorOutlineVariant"
+            app:strokeWidth="1dp">
 
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/statTotalCard"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="1dp"
-                app:cardPreventCornerOverlap="false">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/statTotalValue"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/stats_card_title"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/statsLocale"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="-"
-                        android:textSize="26sp"
-                        android:textStyle="bold"
-                        android:textColor="?attr/colorOnSurface" />
-
-                    <TextView
-                        android:id="@+id/statTotalLabel"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/stat_total_label"
+                        android:background="@drawable/bg_status_badge"
+                        android:backgroundTint="?attr/colorPrimaryContainer"
+                        android:paddingStart="10dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="4dp"
+                        android:text="@string/stats_locale"
+                        android:textColor="?attr/colorOnPrimaryContainer"
                         android:textSize="11sp"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginTop="4dp" />
+                        android:textStyle="bold" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <View
-                android:layout_width="10dp"
-                android:layout_height="1dp" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/statExactCard"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                app:strokeColor="?attr/colorOutline"
-                app:strokeWidth="1dp"
-                app:cardPreventCornerOverlap="false">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:layout_marginTop="14dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/statExactValue"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="-"
-                        android:textSize="26sp"
-                        android:textStyle="bold"
-                        android:textColor="?attr/colorPrimary" />
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/statExactLabel"
-                        android:layout_width="match_parent"
+                        <TextView
+                            android:id="@+id/statTotalValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/placeholder_dash"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="30sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/statTotalLabel"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/stat_total_label"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="14dp"
+                        android:layout_marginEnd="14dp"
+                        android:background="?attr/colorOutlineVariant" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="@string/stat_exact_label"
-                        android:textSize="11sp"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:layout_marginTop="4dp" />
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                    <ProgressBar
-                        android:id="@+id/statExactProgress"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="6dp"
-                        android:layout_marginTop="12dp"
-                        android:max="100"
-                        android:progress="0"
-                        android:progressTint="?attr/colorPrimary"
-                        android:progressBackgroundTint="?attr/colorSurfaceContainerHigh" />
+                        <TextView
+                            android:id="@+id/statExactValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/placeholder_dash"
+                            android:textColor="?attr/colorPrimary"
+                            android:textSize="30sp"
+                            android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/statExactPercent"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text=""
-                        android:textSize="11sp"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        tools:text="覆盖率 92%" />
+                        <TextView
+                            android:id="@+id/statExactLabel"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/stat_exact_label"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="11sp" />
+                    </LinearLayout>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/statExactProgress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:max="100"
+                    android:progress="0"
+                    app:indicatorColor="?attr/colorPrimary"
+                    app:trackColor="?attr/colorSurfaceContainerHighest"
+                    app:trackCornerRadius="4dp"
+                    app:trackThickness="8dp" />
+
+                <TextView
+                    android:id="@+id/statExactPercent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text=""
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="11sp"
+                    tools:text="覆盖率 92%" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- ============ Features ============ -->
         <TextView
@@ -462,52 +548,74 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
                     android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     android:padding="14dp">
 
                     <ImageView
                         android:id="@+id/featureIcon1"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:src="@drawable/feature_translate"
-                        android:contentDescription="@null" />
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="@color/feature_translate_container"
+                        android:contentDescription="@null"
+                        android:padding="12dp"
+                        android:src="@drawable/ic_feature_translate"
+                        app:tint="@color/feature_translate_accent" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:layout_marginStart="12dp"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/featureTitle1"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/feature_ui_title"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
-                            android:textColor="?attr/colorOnSurface"
+                            android:ellipsize="end"
                             android:maxLines="2"
-                            android:ellipsize="end" />
+                            android:text="@string/feature_ui_title"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/featureSummary1"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/feature_ui_summary"
-                            android:textSize="12sp"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="3dp"
+                            android:ellipsize="end"
+                            android:lineSpacingExtra="2dp"
                             android:maxLines="2"
-                            android:ellipsize="end" />
+                            android:text="@string/feature_ui_summary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/featureSwitch1"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp" />
+                        android:layout_marginStart="8dp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/featureSwitch1"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <TextView
+                            android:id="@+id/featureState1"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="@string/feature_state_off"
+                            android:textColor="@color/feature_state_off"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -519,52 +627,74 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
                     android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     android:padding="14dp">
 
                     <ImageView
                         android:id="@+id/featureIcon2"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:src="@drawable/feature_ad"
-                        android:contentDescription="@null" />
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="@color/feature_ad_container"
+                        android:contentDescription="@null"
+                        android:padding="12dp"
+                        android:src="@drawable/ic_feature_ad"
+                        app:tint="@color/feature_ad_accent" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:layout_marginStart="12dp"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/featureTitle2"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/feature_ad_title"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
-                            android:textColor="?attr/colorOnSurface"
+                            android:ellipsize="end"
                             android:maxLines="2"
-                            android:ellipsize="end" />
+                            android:text="@string/feature_ad_title"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/featureSummary2"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/feature_ad_summary"
-                            android:textSize="12sp"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="3dp"
+                            android:ellipsize="end"
+                            android:lineSpacingExtra="2dp"
                             android:maxLines="2"
-                            android:ellipsize="end" />
+                            android:text="@string/feature_ad_summary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/featureSwitch2"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp" />
+                        android:layout_marginStart="8dp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/featureSwitch2"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <TextView
+                            android:id="@+id/featureState2"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="@string/feature_state_off"
+                            android:textColor="@color/feature_state_off"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -576,52 +706,74 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
                     android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     android:padding="14dp">
 
                     <ImageView
                         android:id="@+id/featureIcon3"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:src="@drawable/feature_setup"
-                        android:contentDescription="@null" />
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="@color/feature_webview_container"
+                        android:contentDescription="@null"
+                        android:padding="12dp"
+                        android:src="@drawable/ic_feature_webview"
+                        app:tint="@color/feature_webview_accent" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:layout_marginStart="12dp"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/featureTitle3"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/feature_webview_title"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
-                            android:textColor="?attr/colorOnSurface"
+                            android:ellipsize="end"
                             android:maxLines="2"
-                            android:ellipsize="end" />
+                            android:text="@string/feature_webview_title"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/featureSummary3"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/feature_webview_summary"
-                            android:textSize="12sp"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="3dp"
+                            android:ellipsize="end"
+                            android:lineSpacingExtra="2dp"
                             android:maxLines="2"
-                            android:ellipsize="end" />
+                            android:text="@string/feature_webview_summary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/featureSwitch3"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp" />
+                        android:layout_marginStart="8dp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/featureSwitch3"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <TextView
+                            android:id="@+id/featureState3"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="@string/feature_state_off"
+                            android:textColor="@color/feature_state_off"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -633,52 +785,74 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
                     android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     android:padding="14dp">
 
                     <ImageView
                         android:id="@+id/featureIcon4"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:src="@drawable/feature_advanced"
-                        android:contentDescription="@null" />
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="@color/feature_premium_container"
+                        android:contentDescription="@null"
+                        android:padding="12dp"
+                        android:src="@drawable/ic_feature_premium"
+                        app:tint="@color/feature_premium_accent" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:layout_marginStart="12dp"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/featureTitle4"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/feature_advanced_title"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
-                            android:textColor="?attr/colorOnSurface"
+                            android:ellipsize="end"
                             android:maxLines="2"
-                            android:ellipsize="end" />
+                            android:text="@string/feature_advanced_title"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/featureSummary4"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/feature_advanced_summary"
-                            android:textSize="12sp"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="3dp"
+                            android:ellipsize="end"
+                            android:lineSpacingExtra="2dp"
                             android:maxLines="2"
-                            android:ellipsize="end" />
+                            android:text="@string/feature_advanced_summary"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/featureSwitch4"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp" />
+                        android:layout_marginStart="8dp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/featureSwitch4"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+
+                        <TextView
+                            android:id="@+id/featureState4"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="@string/feature_state_off"
+                            android:textColor="@color/feature_state_off"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
@@ -694,26 +868,39 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            app:cardCornerRadius="16dp"
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+            app:cardCornerRadius="22dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainer"
-            app:strokeColor="?attr/colorOutline"
+            app:strokeColor="?attr/colorOutlineVariant"
             app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:backgroundTint="?attr/colorPrimaryContainer"
+                    android:contentDescription="@null"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_info"
+                    app:tint="?attr/colorOnPrimaryContainer" />
 
                 <TextView
                     android:id="@+id/aboutSummary"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:lineSpacingExtra="4dp"
                     android:text="@string/about_summary"
-                    android:textSize="13sp"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:lineSpacingExtra="4dp" />
+                    android:textSize="13sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -722,17 +909,21 @@
             android:id="@+id/actionsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="24dp"
             android:orientation="vertical">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnModuleSettings"
-                style="@style/Widget.MaterialComponents.Button"
+                style="@style/Widget.Material3.Button"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:text="@string/btn_module_settings"
                 android:textSize="15sp"
-                app:cornerRadius="14dp" />
+                app:cornerRadius="16dp"
+                app:icon="@drawable/ic_action_tune"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="20dp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -742,36 +933,48 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLSPosed"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
+                    android:layout_marginEnd="5dp"
                     android:layout_weight="1"
                     android:text="@string/btn_lsposed"
-                    android:textSize="14sp"
-                    app:cornerRadius="12dp"
-                    android:layout_marginEnd="5dp" />
+                    android:textSize="13sp"
+                    app:cornerRadius="16dp"
+                    app:icon="@drawable/ic_action_extension"
+                    app:iconGravity="textStart"
+                    app:iconPadding="6dp"
+                    app:iconSize="18dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnGitHub"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
+                    android:layout_marginStart="5dp"
                     android:layout_weight="1"
                     android:text="@string/btn_github"
-                    android:textSize="14sp"
-                    app:cornerRadius="12dp"
-                    android:layout_marginStart="5dp" />
+                    android:textSize="13sp"
+                    app:cornerRadius="16dp"
+                    app:icon="@drawable/ic_action_code"
+                    app:iconGravity="textStart"
+                    app:iconPadding="6dp"
+                    app:iconSize="18dp" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCheckUpdate"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
+                android:layout_marginTop="10dp"
                 android:text="@string/btn_check_update"
                 android:textSize="14sp"
-                app:cornerRadius="12dp"
-                android:layout_marginTop="10dp" />
+                app:cornerRadius="16dp"
+                app:icon="@drawable/ic_action_refresh"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconSize="18dp" />
         </LinearLayout>
 
         <!-- Update status + progress -->
@@ -780,15 +983,18 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:background="@drawable/bg_update_strip"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:padding="12dp">
 
             <ProgressBar
                 android:id="@+id/updateProgress"
                 style="?android:attr/progressBarStyleSmall"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:layout_marginEnd="8dp"
+                android:indeterminateTint="?attr/colorPrimary"
                 android:visibility="gone" />
 
             <TextView
@@ -796,9 +1002,22 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:lineSpacingExtra="2dp"
                 android:text="@string/update_idle"
-                android:textSize="12sp"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
         </LinearLayout>
+
+        <!-- Footer -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:gravity="center"
+            android:letterSpacing="0.02"
+            android:text="@string/footer_text"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:alpha="0.7"
+            android:textSize="11sp" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

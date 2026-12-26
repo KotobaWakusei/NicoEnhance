@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Night variant: the day gradient is too light for white text once the brand colour
-     switches to the lighter night-mode red. -->
+<!-- Night hero: deeper tones so it sits comfortably next to the dark page gradient. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="24dp" />
+    <corners android:radius="28dp" />
     <gradient
         android:angle="315"
-        android:endColor="#3D0C28"
-        android:startColor="#B01550"
+        android:centerColor="#FF9B1E86"
+        android:endColor="#FF45258F"
+        android:startColor="#FFD51A5C"
         android:type="linear" />
 </shape>

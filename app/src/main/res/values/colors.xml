@@ -1,33 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#ffffffff</color>
-    <color name="nico_red">#FF2D55</color>
+
+    <!-- Brand & Material 3 colour roles (light) -->
+    <color name="nico_red">#FFE81B50</color>
     <color name="nico_white">#FFFFFFFF</color>
-    <color name="md3_background">#FFF8F8F8</color>
+    <color name="on_primary">#FFFFFFFF</color>
+    <color name="primary_container">#FFFFD9E1</color>
+    <color name="on_primary_container">#FF400014</color>
+    <color name="secondary">#FF7A5AF8</color>
+    <color name="on_secondary">#FFFFFFFF</color>
+    <color name="secondary_container">#FFE9DEFF</color>
+    <color name="on_secondary_container">#FF260055</color>
+    <color name="tertiary">#FF00897B</color>
+    <color name="on_tertiary">#FFFFFFFF</color>
+
+    <!-- Surfaces (light) -->
+    <color name="md3_background">#FFF8F6FA</color>
     <color name="card_background">#FFFFFFFF</color>
-    <color name="text_primary">#DE000000</color>
-    <color name="text_secondary">#99000000</color>
-    <color name="text_tertiary">#66000000</color>
+    <color name="surface_container_low">#FFF7F2F7</color>
+    <color name="surface_container">#FFF1EBF2</color>
+    <color name="surface_container_high">#FFEAE2EB</color>
+    <color name="surface_container_highest">#FFE1D8E2</color>
+    <color name="surface_variant">#FFF0E6EF</color>
+    <color name="text_primary">#FF1D1419</color>
+    <color name="text_secondary">#FF5F5560</color>
+    <color name="text_tertiary">#FF938893</color>
+    <color name="outline">#261D1419</color>
+    <color name="outline_variant">#141D1419</color>
+    <color name="version_chip_bg">#16E81B50</color>
+    <color name="update_strip_bg">#FFF1EBF2</color>
 
-    <!-- Legacy aliases. Kept so older references keep resolving; the verdict palette below
-         is what the status card actually uses now. -->
-    <color name="status_active">#FF1B873F</color>
-    <color name="status_inactive">#FFC5221F</color>
-
-    <!-- Verdict palette. The four states must stay visually distinct, so each one gets its own
-         hue: green = healthy, amber = degraded, red = stopped, neutral grey = never observed. -->
-    <color name="status_healthy">#FF1B873F</color>
+    <!-- Verdict palette: green = healthy, amber = degraded, red = stopped, grey = never observed. -->
+    <color name="status_healthy">#FF12805A</color>
     <color name="status_degraded">#FFB26500</color>
     <color name="status_stopped">#FFC5221F</color>
     <color name="status_unknown">#FF6B6B6B</color>
-
-    <!-- Low-alpha containers for the same four states (chips, badge backgrounds). -->
-    <color name="status_healthy_container">#1F1B873F</color>
+    <color name="status_healthy_container">#1F12805A</color>
     <color name="status_degraded_container">#1FB26500</color>
     <color name="status_stopped_container">#1FC5221F</color>
     <color name="status_unknown_container">#1F6B6B6B</color>
 
-    <!-- Surface variants -->
-    <color name="surface_container">#FFF5F5F5</color>
-    <color name="surface_container_high">#FFECECEC</color>
+    <!-- Feature-card accents -->
+    <color name="feature_translate_accent">#FFE0245E</color>
+    <color name="feature_translate_container">#1FE0245E</color>
+    <color name="feature_ad_accent">#FF6C4CE0</color>
+    <color name="feature_ad_container">#1F6C4CE0</color>
+    <color name="feature_webview_accent">#FF0B8F84</color>
+    <color name="feature_webview_container">#1F0B8F84</color>
+    <color name="feature_premium_accent">#FFC77700</color>
+    <color name="feature_premium_container">#1FC77700</color>
+    <color name="feature_state_off">#FF9C919C</color>
 </resources>

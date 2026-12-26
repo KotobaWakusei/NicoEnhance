@@ -1,27 +1,31 @@
 package io.github.nicoenhance;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import org.json.JSONObject;
 
@@ -38,10 +42,11 @@ import java.util.Properties;
  *
  * <p>The status card is driven by {@link ModuleStateReader} / {@link ModuleState}, which answer
  * "is the module actually alive inside niconico right now, and which of its features are
- * working?". The previous implementation asked a different — and wrong — question: "has the
- * target process injected within the last 24 hours?". That question could not tell a healthy
- * module from a module whose host process died an hour ago, so the screen showed a green light
- * for a broken module.</p>
+ * working?" — instead of the old "has the target process injected within the last 24 hours?"
+ * question, which could not tell a healthy module from one whose host process had died.</p>
+ *
+ * <p>The screen is edge-to-edge on Android 15+, so the content column applies the system-bar
+ * insets itself (the page gradient is allowed to draw behind the bars).</p>
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -59,6 +64,14 @@ public class MainActivity extends AppCompatActivity {
     private static final int FEATURE_RUNTIME_TEXT = 2;
     private static final int FEATURE_PREMIUM = 3;
 
+    /** Accent colour of each feature card, in the same order as {@link #featureSwitches}. */
+    private static final int[] FEATURE_ACCENT_RES = {
+            R.color.feature_translate_accent,
+            R.color.feature_ad_accent,
+            R.color.feature_webview_accent,
+            R.color.feature_premium_accent,
+    };
+
     private final ModuleConfig moduleConfig = new ModuleConfig();
     private String latestReleaseUrl = GITHUB_REPO + "/releases/latest";
 
@@ -69,6 +82,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView statusBadge;
     private TextView statusMissingLabel;
     private View statusDot;
+    private View statusHalo;
     private MaterialCardView moduleStatusCard;
     private TextView appVersionChip;
     private String currentVersion;
@@ -77,7 +91,13 @@ public class MainActivity extends AppCompatActivity {
     private ChipGroup capabilityMissingChips;
 
     /** Switches of the four feature cards, in layout order. */
-    private final SwitchMaterial[] featureSwitches = new SwitchMaterial[4];
+    private final CompoundButton[] featureSwitches = new CompoundButton[4];
+
+    /** Tap-anywhere cards that mirror the four switches. */
+    private final MaterialCardView[] featureCards = new MaterialCardView[4];
+
+    /** Small "已开启 / 已关闭" labels under each switch. */
+    private final TextView[] featureStates = new TextView[4];
 
     /** Mirror of the four switch states, so a toggle can save the other flags unchanged. */
     private final boolean[] featureEnabled = new boolean[4];
@@ -89,7 +109,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_main);
+        applyEdgeToEdgeInsets();
 
         currentVersion = "unknown";
         try {
@@ -98,12 +120,13 @@ public class MainActivity extends AppCompatActivity {
         }
 
         appVersionChip = findViewById(R.id.appVersionChip);
-        appVersionChip.setText("v" + currentVersion);
+        appVersionChip.setText(currentVersion.startsWith("v") ? currentVersion : "v" + currentVersion);
 
         updateStatus = findViewById(R.id.updateStatus);
         moduleStatusText = findViewById(R.id.statusText);
         moduleStatusCard = findViewById(R.id.statusCard);
         statusDot = findViewById(R.id.statusDot);
+        statusHalo = findViewById(R.id.statusHalo);
         statusProgress = findViewById(R.id.statusProgress);
         statusDetail = findViewById(R.id.statusDetail);
         statusHeartbeat = findViewById(R.id.statusHeartbeat);
@@ -117,9 +140,41 @@ public class MainActivity extends AppCompatActivity {
         featureSwitches[FEATURE_RUNTIME_TEXT] = findViewById(R.id.featureSwitch3);
         featureSwitches[FEATURE_PREMIUM] = findViewById(R.id.featureSwitch4);
 
+        featureCards[FEATURE_TRANSLATION] = findViewById(R.id.featureCard1);
+        featureCards[FEATURE_AD_REMOVAL] = findViewById(R.id.featureCard2);
+        featureCards[FEATURE_RUNTIME_TEXT] = findViewById(R.id.featureCard3);
+        featureCards[FEATURE_PREMIUM] = findViewById(R.id.featureCard4);
+
+        featureStates[FEATURE_TRANSLATION] = findViewById(R.id.featureState1);
+        featureStates[FEATURE_AD_REMOVAL] = findViewById(R.id.featureState2);
+        featureStates[FEATURE_RUNTIME_TEXT] = findViewById(R.id.featureState3);
+        featureStates[FEATURE_PREMIUM] = findViewById(R.id.featureState4);
+
         loadTranslationStats();
         setupFeatureSwitches();
         setupClickListeners();
+    }
+
+    /**
+     * Let the gradient page background draw behind the status/navigation bars while keeping the
+     * scrollable content clear of them. The bars are transparent (see the theme), and the insets
+     * are added on top of the XML padding so the layout keeps its designed spacing.
+     */
+    private void applyEdgeToEdgeInsets() {
+        View root = findViewById(R.id.rootScroll);
+        LinearLayout content = findViewById(R.id.contentRoot);
+        if (root == null || content == null) return;
+        final int left = content.getPaddingLeft();
+        final int top = content.getPaddingTop();
+        final int right = content.getPaddingRight();
+        final int bottom = content.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            content.setPadding(left, top + bars.top, right, bottom + bars.bottom);
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(root);
     }
 
     @Override
@@ -230,6 +285,16 @@ public class MainActivity extends AppCompatActivity {
         if (statusDot != null) {
             statusDot.setBackgroundTintList(ColorStateList.valueOf(accentColor));
             statusDot.setContentDescription(getString(verdictTitle));
+        }
+        if (statusHalo != null) {
+            statusHalo.setBackgroundTintList(
+                    ColorStateList.valueOf(ColorUtils.setAlphaComponent(accentColor, 0x2B)));
+        }
+        if (moduleStatusCard != null) {
+            moduleStatusCard.setStrokeColor(
+                    ColorStateList.valueOf(ColorUtils.setAlphaComponent(accentColor, 0x4D)));
+            moduleStatusCard.setCardBackgroundColor(
+                    ColorUtils.setAlphaComponent(accentColor, 0x0F));
         }
         if (statusBadge != null) {
             statusBadge.setBackgroundTintList(ColorStateList.valueOf(getColor(badgeContainer)));
@@ -343,21 +408,27 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Build a non-interactive, non-checkable chip used as a status label. */
+    /** Build a non-interactive tonal pill used as a status label. */
     private Chip buildChip(String label, int textColorRes) {
+        int accent = getColor(textColorRes);
         Chip chip = new Chip(this);
         chip.setText(label);
-        chip.setTextSize(11f);
+        chip.setTextSize(11.5f);
+        chip.setTypeface(Typeface.DEFAULT_BOLD);
         chip.setClickable(false);
         chip.setCheckable(false);
-        chip.setChipMinHeight(dp(28));
-        chip.setTextStartPadding(dp(8));
-        chip.setTextEndPadding(dp(8));
-        chip.setChipStrokeWidth(dp(1));
-        chip.setChipStrokeColor(ColorStateList.valueOf(getColor(textColorRes)));
+        chip.setCheckedIconVisible(false);
+        chip.setChipIconVisible(false);
+        chip.setEnsureMinTouchTargetSize(false);
+        chip.setChipMinHeight(dp(30));
+        chip.setChipStartPadding(dp(4));
+        chip.setChipEndPadding(dp(4));
+        chip.setTextStartPadding(dp(10));
+        chip.setTextEndPadding(dp(10));
+        chip.setChipStrokeWidth(0f);
         chip.setChipBackgroundColor(
-                ColorStateList.valueOf(getColor(R.color.surface_container_high)));
-        chip.setTextColor(getColor(textColorRes));
+                ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, 0x24)));
+        chip.setTextColor(accent);
         return chip;
     }
 
@@ -413,9 +484,22 @@ public class MainActivity extends AppCompatActivity {
     // ------------------------------------------------------------------
 
     private void setupFeatureSwitches() {
-        for (SwitchMaterial toggle : featureSwitches) {
-            if (toggle == null) continue;
-            toggle.setOnCheckedChangeListener(this::onFeatureToggled);
+        for (int i = 0; i < featureSwitches.length; i++) {
+            CompoundButton toggle = featureSwitches[i];
+            if (toggle != null) {
+                toggle.setOnCheckedChangeListener(this::onFeatureToggled);
+            }
+            final int index = i;
+            MaterialCardView card = featureCards[i];
+            if (card != null) {
+                // The whole card is a comfortable tap target for the switch.
+                card.setClickable(true);
+                card.setFocusable(true);
+                card.setOnClickListener(v -> {
+                    CompoundButton target = featureSwitches[index];
+                    if (target != null) target.setChecked(!target.isChecked());
+                });
+            }
         }
     }
 
@@ -431,6 +515,7 @@ public class MainActivity extends AppCompatActivity {
         if (index < 0) return;
 
         featureEnabled[index] = isChecked;
+        updateFeatureStateLabel(index);
         moduleConfig.save(this,
                 featureEnabled[FEATURE_TRANSLATION],
                 featureEnabled[FEATURE_RUNTIME_TEXT],
@@ -459,14 +544,32 @@ public class MainActivity extends AppCompatActivity {
         setSwitchSilently(featureSwitches[FEATURE_AD_REMOVAL], featureEnabled[FEATURE_AD_REMOVAL]);
         setSwitchSilently(featureSwitches[FEATURE_RUNTIME_TEXT], featureEnabled[FEATURE_RUNTIME_TEXT]);
         setSwitchSilently(featureSwitches[FEATURE_PREMIUM], featureEnabled[FEATURE_PREMIUM]);
+        updateFeatureStates();
     }
 
     /** Set a switch without triggering its listener (used while syncing from the config). */
-    private void setSwitchSilently(SwitchMaterial toggle, boolean checked) {
+    private void setSwitchSilently(CompoundButton toggle, boolean checked) {
         if (toggle == null) return;
         toggle.setOnCheckedChangeListener(null);
         toggle.setChecked(checked);
         toggle.setOnCheckedChangeListener(this::onFeatureToggled);
+    }
+
+    private void updateFeatureStates() {
+        for (int i = 0; i < featureStates.length; i++) {
+            updateFeatureStateLabel(i);
+        }
+    }
+
+    /** Paint the small "已开启 / 已关闭" caption under a feature switch. */
+    private void updateFeatureStateLabel(int index) {
+        TextView label = featureStates[index];
+        if (label == null) return;
+        boolean enabled = featureEnabled[index];
+        label.setText(enabled ? R.string.feature_state_on : R.string.feature_state_off);
+        label.setTextColor(enabled
+                ? getColor(FEATURE_ACCENT_RES[index])
+                : getColor(R.color.feature_state_off));
     }
 
     // ------------------------------------------------------------------
@@ -629,30 +732,26 @@ public class MainActivity extends AppCompatActivity {
 
     private void showModuleSettingsDialog() {
         moduleConfig.refresh(this);
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(8), dp(8), dp(8), dp(8));
-        scroll.addView(content, new ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        Switch translation = addSettingSwitch(content, getString(R.string.dialog_setting_translation),
-                moduleConfig.isTranslationEnabled());
-        Switch runtime = addSettingSwitch(content, getString(R.string.dialog_setting_runtime),
-                moduleConfig.isRuntimeTextTranslationSwitchEnabled());
-        Switch webview = addSettingSwitch(content, getString(R.string.dialog_setting_webview),
-                moduleConfig.isWebViewTranslationSwitchEnabled());
-        Switch ads = addSettingSwitch(content, getString(R.string.dialog_setting_ads),
-                moduleConfig.isAdRemovalEnabled());
-        Switch premium = addSettingSwitch(content, getString(R.string.dialog_setting_premium),
-                moduleConfig.isPremiumUnlockEnabled());
-        Switch debug = addSettingSwitch(content, getString(R.string.dialog_setting_debug),
-                moduleConfig.isDebugLogEnabled());
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.dialog_module_settings_title))
-                .setMessage(getString(R.string.dialog_module_settings_message))
-                .setView(scroll)
-                .setNegativeButton(getString(R.string.dialog_cancel), null)
-                .setPositiveButton(getString(R.string.dialog_save), (dialog, which) -> {
+        View content = getLayoutInflater().inflate(R.layout.dialog_module_settings, null);
+        MaterialSwitch translation = content.findViewById(R.id.dialogSwitchTranslation);
+        MaterialSwitch runtime = content.findViewById(R.id.dialogSwitchRuntime);
+        MaterialSwitch webview = content.findViewById(R.id.dialogSwitchWebview);
+        MaterialSwitch ads = content.findViewById(R.id.dialogSwitchAds);
+        MaterialSwitch premium = content.findViewById(R.id.dialogSwitchPremium);
+        MaterialSwitch debug = content.findViewById(R.id.dialogSwitchDebug);
+
+        translation.setChecked(moduleConfig.isTranslationEnabled());
+        runtime.setChecked(moduleConfig.isRuntimeTextTranslationSwitchEnabled());
+        webview.setChecked(moduleConfig.isWebViewTranslationSwitchEnabled());
+        ads.setChecked(moduleConfig.isAdRemovalEnabled());
+        premium.setChecked(moduleConfig.isPremiumUnlockEnabled());
+        debug.setChecked(moduleConfig.isDebugLogEnabled());
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.dialog_module_settings_title)
+                .setView(content)
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .setPositiveButton(R.string.dialog_save, (dialog, which) -> {
                     moduleConfig.save(this, translation.isChecked(), runtime.isChecked(),
                             webview.isChecked(), ads.isChecked(), debug.isChecked(), premium.isChecked());
                     updateStatus.setText(getString(R.string.update_saved));
@@ -660,17 +759,6 @@ public class MainActivity extends AppCompatActivity {
                     refreshFeatureSwitches();
                 })
                 .show();
-    }
-
-    private Switch addSettingSwitch(LinearLayout parent, String label, boolean checked) {
-        Switch toggle = new Switch(this);
-        toggle.setText(label);
-        toggle.setTextSize(15);
-        toggle.setChecked(checked);
-        toggle.setPadding(dp(12), dp(12), dp(12), dp(12));
-        parent.addView(toggle, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        return toggle;
     }
 
     private int dp(float value) {

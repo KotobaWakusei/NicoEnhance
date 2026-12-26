@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decorative concentric rings in the hero's top-right corner. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="150dp"
+    android:height="150dp"
+    android:viewportWidth="150"
+    android:viewportHeight="150">
+
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M75,19 A56,56 0 1 0 75,131 A56,56 0 1 0 75,19 Z"
+        android:strokeColor="#30FFFFFF"
+        android:strokeWidth="1.5" />
+
+    <path
+        android:fillColor="#14FFFFFF"
+        android:pathData="M75,39 A36,36 0 1 0 75,111 A36,36 0 1 0 75,39 Z"
+        android:strokeColor="#26FFFFFF"
+        android:strokeWidth="1.2" />
+
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M118,18 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+
+    <path
+        android:fillColor="#29FFFFFF"
+        android:pathData="M24,104 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+</vector>

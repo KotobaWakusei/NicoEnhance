@@ -5,6 +5,18 @@
 
 ## [Unreleased]
 
+## [1.0.27] - 2026-12-27
+
+### Changed
+
+- **全新 Material 3 界面**：页面改为渐变背景并适配 edge-to-edge 系统栏（状态栏/导航栏透明、内容自动避让）；
+  - 头部 Hero 卡片重做：玫瑰→品红→紫渐变、装饰圆环与胶囊徽标；
+  - 运行状态卡随判定结果着色（底色/描边/光环），状态胶囊与功能标签改为色调样式，刷新按钮带图标；
+  - 翻译统计合并为单张卡片：双列大数字 + 圆角进度条 + 语言胶囊；
+  - 四个功能卡片改为独立强调色图标底板 + Material 3 开关，支持整卡点击切换并显示「已开启 / 已关闭」；
+  - 操作按钮改为 Material 3 填充 / 色调 / 描边样式并配图标；更新提示放入圆角信息条；
+  - 模块设置对话框改用 Material 3 弹窗，拆分为带说明的开关列表；默认调试版本号对齐 v1.0.26。
+
 ## [1.0.26] - 2026-12-21
 
 ### Fixed
@@ -126,7 +138,8 @@
 - 适配 niconico 9.9.0 混淆类名漂移，重构 `ClassNameProvider` 解析策略。
 - 更新翻译资源（2267+ 字符串 / 1566+ 精确文本 / 219+ 短语）。
 
-[Unreleased]: https://github.com/KotobaWakusei/NicoEnhance/compare/v1.0.26...HEAD
+[Unreleased]: https://github.com/KotobaWakusei/NicoEnhance/compare/v1.0.27...HEAD
+[1.0.27]: https://github.com/KotobaWakusei/NicoEnhance/releases/tag/v1.0.27
 [1.0.26]: https://github.com/KotobaWakusei/NicoEnhance/releases/tag/v1.0.26
 [1.0.25]: https://github.com/KotobaWakusei/NicoEnhance/releases/tag/v1.0.25
 [1.0.24]: https://github.com/KotobaWakusei/NicoEnhance/commit/f032801c6db8e54a652aca1b5793a63e2e470732

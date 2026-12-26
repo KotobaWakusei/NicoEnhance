@@ -16,9 +16,9 @@ android {
         minSdk = 29
         targetSdk = 36
         // 可在 CI 中用 -PversionName=... -PversionCode=... 覆盖（tag 驱动发布）
-        // 默认值对齐最近一次已发布版本 v1.0.24（CI 的 versionCode 为 100000 + run number）
-        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 100024
-        versionName = (project.findProperty("versionName") as String?) ?: "1.0.24"
+        // 默认值对齐最近一次已发布版本 v1.0.26（CI 的 versionCode 为 100000 + run number）
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 100026
+        versionName = (project.findProperty("versionName") as String?) ?: "1.0.26"
     }
 
     signingConfigs {

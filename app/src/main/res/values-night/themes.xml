@@ -1,26 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Night theme -->
-    <style name="Theme.NicoEnhance" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <!-- Night theme: same token names, night colours and light-on-dark system bar icons. -->
+    <style name="Theme.NicoEnhance" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/nico_red</item>
-        <item name="colorPrimaryContainer">#FF8B245B</item>
-        <item name="colorOnPrimary">#FF241018</item>
-        <item name="colorSecondary">@color/nico_red</item>
-        <item name="colorSecondaryContainer">#FF8B245B</item>
-        <item name="colorOnSecondary">#FF241018</item>
-        <item name="colorTertiary">@color/nico_red</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorPrimaryContainer">@color/primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/on_primary_container</item>
+        <item name="colorSecondary">@color/secondary</item>
+        <item name="colorOnSecondary">@color/on_secondary</item>
+        <item name="colorSecondaryContainer">@color/secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/on_secondary_container</item>
+        <item name="colorTertiary">@color/tertiary</item>
+        <item name="colorOnTertiary">@color/on_tertiary</item>
+
         <item name="android:colorBackground">@color/md3_background</item>
+        <item name="colorOnBackground">@color/text_primary</item>
         <item name="colorSurface">@color/card_background</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurfaceVariant">@color/surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorSurfaceContainerLow">@color/surface_container_low</item>
         <item name="colorSurfaceContainer">@color/surface_container</item>
         <item name="colorSurfaceContainerHigh">@color/surface_container_high</item>
-        <item name="colorOnSurface">@color/text_primary</item>
-        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
-        <item name="colorOutline">#33FFFFFF</item>
-        <item name="colorOnError">#FFFFFFFF</item>
+        <item name="colorSurfaceContainerHighest">@color/surface_container_highest</item>
+        <item name="colorOutline">@color/outline</item>
+        <item name="colorOutlineVariant">@color/outline_variant</item>
         <item name="colorError">@color/status_stopped</item>
+        <item name="colorOnError">#FFFFFFFF</item>
+
         <item name="android:windowBackground">@color/md3_background</item>
-        <item name="materialButtonStyle">@style/Widget.MaterialComponents.Button</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="materialButtonStyle">@style/Widget.Material3.Button</item>
 
         <!-- Same four verdicts as the day theme, only re-tuned for dark surfaces. -->
         <item name="colorHealthy">@color/status_healthy</item>

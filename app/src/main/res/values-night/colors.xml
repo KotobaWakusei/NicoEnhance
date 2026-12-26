@@ -1,32 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FF17151B</color>
+
+    <!-- Brand & Material 3 colour roles (night) -->
     <color name="nico_red">#FFFF6B8B</color>
     <color name="nico_white">#FFFFFFFF</color>
-    <color name="md3_background">#FF121116</color>
-    <color name="card_background">#FF1E1B23</color>
-    <color name="text_primary">#FFF5EFF7</color>
-    <color name="text_secondary">#FFCAC3CE</color>
-    <color name="text_tertiary">#FF4A444F</color>
+    <color name="on_primary">#FF3F0012</color>
+    <color name="primary_container">#FF7A1631</color>
+    <color name="on_primary_container">#FFFFD9E1</color>
+    <color name="secondary">#FFC9B8FF</color>
+    <color name="on_secondary">#FF2A006B</color>
+    <color name="secondary_container">#FF432B7A</color>
+    <color name="on_secondary_container">#FFE9DEFF</color>
+    <color name="tertiary">#FF4DD0C1</color>
+    <color name="on_tertiary">#FF003731</color>
 
-    <!-- Legacy aliases (see values/colors.xml). -->
-    <color name="status_active">#FF6EE7B7</color>
-    <color name="status_inactive">#FFFF8A80</color>
+    <!-- Surfaces (night) -->
+    <color name="md3_background">#FF0F0C13</color>
+    <color name="card_background">#FF18141D</color>
+    <color name="surface_container_low">#FF1B1621</color>
+    <color name="surface_container">#FF211B29</color>
+    <color name="surface_container_high">#FF2A2333</color>
+    <color name="surface_container_highest">#FF372F42</color>
+    <color name="surface_variant">#FF2A2333</color>
+    <color name="text_primary">#FFF4EEF6</color>
+    <color name="text_secondary">#FFC3BAC9</color>
+    <color name="text_tertiary">#FF877D8E</color>
+    <color name="outline">#2EFFFFFF</color>
+    <color name="outline_variant">#1CFFFFFF</color>
+    <color name="version_chip_bg">#22FF6B8B</color>
+    <color name="update_strip_bg">#FF201A27</color>
 
-    <!-- Verdict palette, night variant. Hues stay the same as the light theme so the meaning of
-         a state never changes with the wallpaper; only the luminance is tuned for dark surfaces. -->
+    <!-- Verdict palette, night variant. Hues stay the same so the meaning never changes. -->
     <color name="status_healthy">#FF6EE7B7</color>
     <color name="status_degraded">#FFFFC46B</color>
     <color name="status_stopped">#FFFF8A80</color>
     <color name="status_unknown">#FF9E9E9E</color>
-
-    <!-- Low-alpha containers for the same four states (chips, badge backgrounds). -->
     <color name="status_healthy_container">#336EE7B7</color>
     <color name="status_degraded_container">#33FFC46B</color>
     <color name="status_stopped_container">#33FF8A80</color>
     <color name="status_unknown_container">#339E9E9E</color>
 
-    <!-- Surface variants -->
-    <color name="surface_container">#FF2A252F</color>
-    <color name="surface_container_high">#FF3A333F</color>
+    <!-- Feature-card accents, night variant -->
+    <color name="feature_translate_accent">#FFFF7A9C</color>
+    <color name="feature_translate_container">#29FF7A9C</color>
+    <color name="feature_ad_accent">#FFB8A6FF</color>
+    <color name="feature_ad_container">#29B8A6FF</color>
+    <color name="feature_webview_accent">#FF5FD6C9</color>
+    <color name="feature_webview_container">#295FD6C9</color>
+    <color name="feature_premium_accent">#FFFFC46B</color>
+    <color name="feature_premium_container">#29FFC46B</color>
+    <color name="feature_state_off">#FF7C7283</color>
 </resources>

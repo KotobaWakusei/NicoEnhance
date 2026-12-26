@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Neutral badge background. Tinted at runtime to match the verdict colour. -->
+<!-- Neutral pill background. Tinted at runtime to match the verdict colour. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="10dp" />
+    <corners android:radius="50dp" />
     <solid android:color="#FFFFFFFF" />
 </shape>

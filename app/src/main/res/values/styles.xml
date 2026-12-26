@@ -1,20 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Reusable widget styles shared by the light and the night theme.
-
-    They deliberately reference theme attributes (?attr/...) instead of literal colours so a
-    single definition stays readable in both day and night mode.
+    They reference theme attributes (?attr/...) so one definition works in both modes.
 -->
 <resources>
 
-    <!-- parent="" disables the implicit parent inference ("NicoEnhance" would otherwise be
-         looked up as a style and fail to resolve). -->
+    <!-- Small-caps section label with a slim brand-coloured bar on the left. -->
     <style name="NicoEnhance.SectionTitle" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">20dp</item>
-        <item name="android:textSize">17sp</item>
+        <item name="android:layout_marginTop">26dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:drawableStart">@drawable/ic_section_accent</item>
+        <item name="android:drawablePadding">8dp</item>
+        <item name="android:drawableTint">?attr/colorPrimary</item>
+        <item name="android:textSize">13sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.06</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
@@ -23,10 +25,10 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginBottom">10dp</item>
-        <item name="cardCornerRadius">16dp</item>
+        <item name="cardCornerRadius">22dp</item>
         <item name="cardElevation">0dp</item>
-        <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
-        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="strokeColor">?attr/colorOutlineVariant</item>
         <item name="strokeWidth">1dp</item>
         <item name="cardPreventCornerOverlap">false</item>
     </style>
